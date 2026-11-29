@@ -43,8 +43,12 @@ Bij "Rustig" en "Eén knop" kun je op het titelscherm ook **Spraak** aanzetten. 
 - Eén knop: zeg "ja" (of een ander woord) bij elk sein en om te ontwijken.
 
 Tikken blijft altijd werken. Met spraak aan ligt het tempo nog wat lager en worden fatbikes en meeuwen eerder
-aangekondigd, omdat herkennen ongeveer een seconde duurt. Spraak gebruikt de spraakherkenning van de browser en
-werkt in Chrome (ook op Android) en Edge; in Firefox verschijnt de knop niet.
+aangekondigd, omdat herkennen ongeveer een seconde duurt. Woorden herkennen gebruikt de spraakherkenning van de
+browser en werkt in Chrome op Android en computer, in Edge, en op iPhone alleen in Safari met Dicteren aan.
+
+Kan de browser geen woorden herkennen (Chrome op iPhone, Firefox), dan schakelt het spel over op **geluid**:
+elk duidelijk geluid telt als sein in "Eén knop". Het geluid blijft op het apparaat en de spelgeluiden gaan dan uit,
+zodat het spel zichzelf niet hoort.
 
 ## Punten en hartjes
 
