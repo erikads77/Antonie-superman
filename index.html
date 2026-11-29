@@ -337,7 +337,7 @@ function resetWorld(){
     haz:[],tBike:11,tGull:16,lives:MAXL[ctrl],score:0,cavia:false,bell:false,rained:false,seen:{},
     done:0,total:20
   };
-  P={x:300,alt:0,vx:0,va:0,mode:'rol',f:1,energy:1,wheel:0,pose:0,ground:true,carry:null,puff:0,inv:0,hover:false};
+  P={x:300,alt:0,vx:0,va:0,mode:'rol',f:1,energy:1,wheel:0,pose:0,ground:true,carry:null,puff:0,inv:0,hover:false,cart:null,spin:0};
   clock=0;pShown=0;sparks=[];floats=[];splashes=[];shake=0;updateHud();
 }
 function groundAt(x){
@@ -617,7 +617,7 @@ listScores($('tList'),3);
 
 /* ---------- gevaar ---------- */
 function hurt(msg){
-  if(P.inv>0||state!=='play')return;
+  if(P.inv>0||P.cart||state!=='play')return;
   W.lives--;P.inv=2;shake=.4;P.vx=-P.f*240;P.va=170;P.ground=false;beep(140);setTimeout(()=>beep(105),120);
   if(P.carry){P.carry.st=0;P.carry.x=clamp(P.x,60,WORLD-60);P.carry=null;}
   burst(P.x,GY-P.alt-60,10,['#ff5a5a','#fff'],200);updateHud();
@@ -655,7 +655,7 @@ function update(dt){
   clock+=dt;
   const rol=P.mode==='rol', walk=P.mode==='rollator', max=rol?230:walk?150:400, acc=rol?1000:walk?800:520;
   P.swing=Math.max(0,(P.swing||0)-dt);
-  const dir=(keys.right?1:0)-(keys.left?1:0);
+  const dir=P.cart?0:(keys.right?1:0)-(keys.left?1:0);
   if(dir){P.vx=clamp(P.vx+dir*acc*(dir*P.vx<0?3:1)*dt,-max,max);P.f=dir;}
   else{const d=(rol||walk?900:600)*dt;P.vx=Math.abs(P.vx)<d?0:P.vx-Math.sign(P.vx)*d;}
   // flying
@@ -668,7 +668,12 @@ function update(dt){
   }
   // horizontal move with obstacles
   let nx=clamp(P.x+P.vx*dt,40,WORLD-40);
-  if(groundAt(nx)>P.alt+14){
+  if(groundAt(nx)>P.alt+14&&walk&&P.ground&&!P.cart){               // rollator: met een radslag de trap op
+    const d=Math.sign(nx-P.x)||P.f, pt=W.plats.find(q=>d>0?nx>q.a-80&&nx<q.a+6:nx<q.b+80&&nx>q.b-6);
+    if(pt){P.cart={x0:P.x,a0:P.alt,x1:d>0?pt.a+40:pt.b-40,a1:pt.H,t:0,d};beep(520);setTimeout(()=>beep(780),160);
+      if(!W.seen.cart){W.seen.cart=1;hint('Radslag! Met de rollator sla je rad de trap op.',3.5);}}
+    nx=P.x;P.vx=0;
+  }else if(groundAt(nx)>P.alt+14){
     hint(rol?(ctrl!=='std'?'Een trap. Tik op Vlieg om omhoog te zweven, rijd erboven en tik nog eens om te landen.':'Een trap. Houd Vlieg ingedrukt en zweef er met je cape op.'):'Hier is alleen een trap. Vlieg er met de rolstoel op en leg een oprit neer.',2.6);
     nx=P.x;P.vx=0;
   }
@@ -689,6 +694,9 @@ function update(dt){
     if(P.alt>150){P.alt=150;P.va=Math.min(P.va,0);}
     if(P.alt<=g){P.alt=g;P.va=0;P.ground=true;}else P.ground=false;
   }
+  if(P.cart){const c=P.cart;c.t+=dt/.95;const k=Math.min(1,c.t),e=k*k*(3-2*k);
+    P.x=c.x0+(c.x1-c.x0)*e;P.alt=c.a0+(c.a1-c.a0)*e+Math.sin(k*Math.PI)*38;P.vx=0;P.va=0;P.ground=false;P.f=c.d;P.spin=c.d*e*Math.PI*2;
+    if(k>=1){P.cart=null;P.spin=0;P.alt=c.a1;P.ground=true;P.pose=.7;floats.push({x:P.x,y:GY-P.alt-130,t:0,txt:'Radslag!'});burst(P.x,GY-P.alt-10,8,['#fff','#ffe27a'],140);}}
   if(P.ground)P.energy=Math.min(1,P.energy+dt);
   P.pose=Math.max(0,P.pose-dt);P.puff=Math.max(0,P.puff-dt);
   hazards(dt);if(state!=='play')return;P.inv=Math.max(0,P.inv-dt);
@@ -991,7 +999,8 @@ function render(t){
   const g=groundAt(P.x);ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(P.x,GY-g+2,44-Math.min(20,(P.alt-g)*.15),4,0,0,7);ctx.fill();
   ctx.save();ctx.translate(P.x,GY-P.alt);
   if(P.puff>0){const k=1+Math.sin(P.puff/.35*Math.PI)*.14;ctx.scale(k,k);}
-  if(!P.ground)ctx.rotate(-.13*P.f*Math.min(1,Math.abs(P.vx)/200));
+  if(P.spin){ctx.translate(0,-58);ctx.rotate(P.spin);ctx.translate(0,58);}
+  else if(!P.ground)ctx.rotate(-.13*P.f*Math.min(1,Math.abs(P.vx)/200));
   if(!(P.inv>0&&Math.floor(t*14)%2))drawHero(ctx,{mode:P.mode,f:P.f,t,wheel:P.wheel,speed:Math.abs(P.vx)/400,fly:P.ground?0:1,pose:P.pose,carry:!!P.carry,cavia:W.cavia,swing:P.swing});
   ctx.restore();
   drawHazards(t);
