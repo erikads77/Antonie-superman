@@ -104,8 +104,8 @@ button:focus-visible{outline:3px solid var(--cape);outline-offset:2px}
 <div class="app">
   <div class="hud">
     <h1 id="logo">SuperTony</h1>
-    <div class="meter"><span>Wereld</span><div class="bar"><i id="mWorld"></i></div><span id="mCount">0 / 20</span></div>
-    <div class="meter small"><span>Cape</span><div class="bar cape"><i id="mCape"></i></div></div>
+    <div class="meter" id="mWorldBox"><span>Wereld</span><div class="bar"><i id="mWorld"></i></div><span id="mCount">0 / 20</span></div>
+    <div class="meter small" id="mCapeBox"><span>Cape</span><div class="bar cape"><i id="mCape"></i></div></div>
     <span class="chip ghost" id="mLives" aria-label="Hartjes">♥♥♥</span>
     <span class="chip ghost" id="mScore">0</span>
     <span class="chip ghost" id="mKoek">Koek 0 / 12</span>
@@ -364,7 +364,8 @@ function secret(w){            // de getypte geheimen; met spraak aan werken ze 
 const SAID={kowet:'kowet',koeweit:'kowet',kuwait:'kowet',koweit:'kowet',eagles:'kowet',adelaars:'kowet',ahead:'kowet',goahead:'kowet',dickens:'dickens',dikkens:'dickens',koek:'koek',koekregen:'koek',regenboog:'regenboog',regenboogcape:'regenboog'};
 const KONAMI='arrowup,arrowup,arrowdown,arrowdown,arrowleft,arrowright,arrowleft,arrowright,b,a';
 function rainbow(){capeMode=capeMode==='rainbow'?'':'rainbow';drawPortrait();if(egg('cape'))hint('Regenboogcape! Zo zien ze je vanaf de Worp ook aankomen.',4);bells([784,988,1175,1568]);}
-$('logo').addEventListener('click',()=>{const n=performance.now();taps=taps.filter(t=>n-t<2500);taps.push(n);if(taps.length>=5){taps=[];rainbow();}});
+// vijf snelle tikken op een onderdeel van de balk bovenin: de geheimen zonder toetsenbord of spraak
+function fiveTaps(id,fn){let ts=[];$(id).addEventListener('pointerdown',()=>{const n=performance.now();ts=ts.filter(t=>n-t<2500);ts.push(n);if(ts.length>=5){ts=[];fn();}});}
 addEventListener('keydown',e=>{
   if(document.activeElement&&document.activeElement.tagName==='INPUT')return;
   const kk=e.key.toLowerCase();seq.push(kk);seq=seq.slice(-10);if(seq.join(',')===KONAMI){seq=[];rainbow();}
@@ -502,6 +503,7 @@ function setVoice(on,keepMsg){
 let dbgT=0;
 function soundTick(t){if((voice||voiceMsg)&&t-dbgT>.3){dbgT=t;showDbg();}}
 $('voiceBtn').hidden=false;$('voiceBtn').addEventListener('click',()=>setVoice(!voice));
+fiveTaps('logo',rainbow);fiveTaps('mCapeBox',()=>secret('kowet'));fiveTaps('mKoek',()=>secret('koek'));fiveTaps('mWorldBox',()=>secret('dickens'));
 const eggs=new Set();let dickens=new Date().getMonth()===11;
 function egg(n){if(eggs.has(n))return false;eggs.add(n);return true;}
 function bells(fs){fs.forEach((f,i)=>setTimeout(()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();[1,2.76].forEach((m,j)=>{const o=ac.createOscillator(),g=ac.createGain();

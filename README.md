@@ -58,6 +58,6 @@ Vlieg over een fatbike heen, of ram hem op snelheid met de scootmobiel (300 punt
 Na afloop vul je je naam in voor het scorebord. Dat wordt op het eigen apparaat bewaard. Met "Daag iemand uit"
 stuur je een link met je naam en score mee; de ontvanger ziet die als doel op het titelscherm.
 
-Er zitten zes geheimen in het spel verstopt. De geheimen die je op een toetsenbord typt, kun je met spraak aan ook uitspreken.
+Er zitten zes geheimen in het spel verstopt. De geheimen die je op een toetsenbord typt, kun je met spraak aan ook uitspreken. Zonder toetsenbord of spraak vind je ze door vijf keer snel op de juiste plek in de balk bovenin te tikken.
 
 Is alles gedaan, dan vliegt SuperTony naar de Pleiaden, waar hij met zijn cavia toekijkt op de vrede op aarde.
