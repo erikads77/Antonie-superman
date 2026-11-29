@@ -80,9 +80,10 @@ button:focus-visible{outline:3px solid var(--cape);outline-offset:2px}
 .pad button small{display:block;font-weight:600;font-size:.65rem;color:var(--muted)}
 .pad button.on{background:var(--teal)}
 .pad .arrow{font-size:1.4rem}
-.pad .onebtn{display:none;width:100%;min-height:132px;font-family:var(--display);font-size:2.8rem;letter-spacing:.08em;background:var(--cape);color:var(--ink);border-color:var(--paper)}
+.pad .onebtn{display:none;width:100%;min-height:110px;font-family:var(--display);font-size:2.8rem;letter-spacing:.08em;background:var(--cape);color:var(--ink);border-color:var(--paper)}
 .pad .onebtn.on{background:var(--paper)}
-.app.one .pad div{display:none}.app.one .pad .onebtn{display:block}
+.app.one .pad{flex-wrap:wrap;gap:10px}.app.one .pad div:first-child{display:none}.app.one .pad .onebtn{display:block;order:-1}
+.app.one .pad div{flex:1;gap:10px}.app.one .pad div button{flex:1;min-height:72px;font-size:1.2rem}.app.one .pad small,.app.one [data-k="act"]{display:none}
 .app.easy .pad{gap:12px}.app.easy .pad div{flex:1;gap:12px}
 .app.easy .pad button{flex:1;min-height:88px;font-size:1.25rem}.app.easy .pad .arrow{font-size:2.2rem}
 .app.easy .pad small,.app.easy [data-k="act"]{display:none}
@@ -126,6 +127,7 @@ button:focus-visible{outline:3px solid var(--cape);outline-offset:2px}
         <button class="opt" id="voiceBtn" role="switch" aria-checked="false" hidden>Spraak uit</button>
       </div>
       <p class="sub" id="ctrlInfo"></p>
+      <div class="bar cape" id="micBar" hidden style="width:min(100%,260px);flex:none"><i id="micLvl"></i></div>
     </div>
     <div class="overlay end" id="win" hidden>
       <h2>Vrede op aarde</h2>
@@ -152,7 +154,7 @@ button:focus-visible{outline:3px solid var(--cape);outline-offset:2px}
       <button data-k="up">Vlieg<small>spatie</small></button>
       <button data-k="act">Actie<small>E</small></button>
     </div>
-    <button class="onebtn" id="oneBtn" type="button">Tik</button>
+    <button class="onebtn" id="oneBtn" type="button">Tik om te rijden</button>
   </div>
 </div>
 <script>
@@ -262,7 +264,7 @@ try{const c=localStorage.getItem('supertony.ctrl');if(c==='easy'||c==='one')ctrl
 const MAXL={std:3,easy:5,one:5}, SPD={std:1,easy:.8,one:.85};
 const INFO={std:'Knoppen ingedrukt houden. Pijltjes of A/D rijden, omhoog of spatie vliegen, X wisselen, E actie.',
   easy:'Eén tik per keer, niets vasthouden. Grote knoppen, trager tempo en 5 hartjes. Planten en opritten leggen gaat vanzelf.',
-  one:'Alles met één knop: tik ergens op het scherm of druk op een toets. SuperTony rijdt zelf, jij geeft het sein. 5 hartjes.'};
+  one:'Eén grote knop: SuperTony blijft rijden en elke tik keert hem om. Tik ergens in beeld of druk op een toets. Vliegen en wisselen hebben een eigen knop; planten en opritten leggen gaat vanzelf. 5 hartjes.'};
 function capeFill(c,t){
   if(capeMode==='rainbow')return 'hsl('+(t*140%360)+',95%,58%)';
   if(capeMode==='kowet'){const g=c.createLinearGradient(-78,0,2,0);for(let i=0;i<8;i++){const k=i%2?'#f2c230':'#c8202a';g.addColorStop(i/8,k);g.addColorStop((i+1)/8-.001,k);}return g;}
@@ -280,7 +282,7 @@ function resetWorld(){
     cats:[1350,3620].map(x=>({x,saved:false})),
     packs:[{x:1700,tx:2940,st:0,who:'mevrouw De Wit',what:'De doos Deventer koek',col:'#c8362e'},{x:3800,tx:4860,st:0,who:'meneer Jansen',what:'De stapel boeken van de boekenmarkt',col:'#3d6fa8'}],
     koekN:0,
-    haz:[],tBike:11,tGull:16,lives:MAXL[ctrl],gate:null,bot:ctrl==='one'?buildBot():null,score:0,cavia:false,bell:false,rained:false,seen:{},
+    haz:[],tBike:11,tGull:16,lives:MAXL[ctrl],score:0,cavia:false,bell:false,rained:false,seen:{},
     done:0,total:20
   };
   P={x:300,alt:0,vx:0,va:0,mode:'rol',f:1,energy:1,wheel:0,pose:0,ground:true,carry:null,puff:0,inv:0,hover:false};
@@ -355,8 +357,11 @@ addEventListener('keydown',e=>{
   }
   if(state==='title'&&(e.key==='Enter'||e.key===' ')){e.preventDefault();return start();}
   if(state!=='play')return;
-  if(ctrl==='one'){if(!e.repeat&&!e.metaKey&&!e.ctrlKey&&e.key!=='Tab')press();if(e.key===' '||keymap[e.key])e.preventDefault();return;}
+  if(ctrl==='one'){if(e.metaKey||e.ctrlKey||e.key==='Tab')return;                      // omhoog/W vliegt, X wisselt, elke andere toets keert om
+    if(!e.repeat){const k=e.key.toLowerCase();if(k==='arrowup'||k==='w')easyKey('up');else if(k==='x'||k==='shift')easyKey('switch');else press();}
+    e.preventDefault();return;}
   if(ctrl==='easy'&&keymap[e.key]){if(!e.repeat)easyKey(keymap[e.key]);e.preventDefault();return;}
+  if(ctrl==='easy'&&!e.repeat&&(e.key==='x'||e.key==='X'||e.key==='Shift'))return easyKey('switch');
   if(keymap[e.key]){keys[keymap[e.key]]=true;e.preventDefault();}
   else if(!e.repeat&&(e.key==='x'||e.key==='X'||e.key==='Shift'))doSwitch();
   else if(!e.repeat&&(e.key==='e'||e.key==='E'||e.key==='Enter'))doAct();
@@ -366,7 +371,7 @@ addEventListener('blur',()=>{keys.left=keys.right=keys.up=false;});
 document.querySelectorAll('.pad button').forEach(b=>{
   const k=b.dataset.k;if(!k)return;
   const off=()=>{if(ctrl!=='std')return;if(k in keys)keys[k]=false;b.classList.remove('on');};
-  b.addEventListener('pointerdown',e=>{e.preventDefault();if(ctrl==='easy')return easyKey(k);b.classList.add('on');
+  b.addEventListener('pointerdown',e=>{e.preventDefault();if(ctrl!=='std')return easyKey(k);b.classList.add('on');
     if(k in keys)keys[k]=true;else if(k==='switch')doSwitch();else doAct();});
   ['pointerup','pointerleave','pointercancel'].forEach(n=>b.addEventListener(n,off));
   b.addEventListener('contextmenu',e=>e.preventDefault());
@@ -388,43 +393,8 @@ function easyKey(k){
 function press(){
   if(state!=='play'||!tapOk())return;
   $('oneBtn').classList.add('on');setTimeout(()=>$('oneBtn').classList.remove('on'),140);
-  const hz=W.haz.find(h=>!h.out&&!h.safe&&!h.done);
-  if(hz){hz.safe=true;beep(1200);floats.push({x:P.x,y:GY-P.alt-130,t:0,txt:'Paraat!'});return;}
-  if(W.gate){W.gate=null;W.bot.i++;beep(700);}
-}
-function buildBot(){
-  const K=()=>{keys.left=keys.right=keys.up=false;};
-  let lx=0,lt=0,rev=0;
-  const go=x=>()=>{const dx=x-P.x,br=P.vx*P.vx/(2*(P.mode==='rol'?900:600));
-    if(Math.abs(dx)<12+br){K();return Math.abs(P.vx)<25;}
-    if(Math.abs(P.x-lx)>3){lx=P.x;lt=clock;}else if(clock-lt>1.2){rev=clock+.9;lt=clock;}   // stuck against something: take a run-up
-    const d=clock<rev?-Math.sign(dx):Math.sign(dx);keys.right=d>0;keys.left=d<0;return false;};
-  const mode=m=>()=>{K();if(!P.ground)return false;if(P.carry&&m==='rol')return true;if(P.mode!==m)doSwitch();return true;};
-  const act=()=>{K();if(!P.ground)return false;doAct();return true;};
-  const fly=(pred,dir)=>()=>{if(P.ground&&P.energy<.9){K();return false;}keys.up=true;keys.right=dir>0;keys.left=false;if(pred()){K();return true;}return false;};
-  const land=()=>{K();return P.ground;};
-  const wait=sec=>{let t=null;return()=>{K();t=t??clock;if(clock-t>sec){t=null;return true;}return false;};};
-  const G=g=>({g});
-  return {i:0,steps:[G('Tik om te vertrekken vanaf de tempel.'),go(800),G('Tik om een boom te planten.'),act,wait(.6),
-    G('Tik: op de scootmobiel de deelscooter van de stoep rammen.'),mode('scoot'),go(1300),
-    G('Tik om de kat uit de boom te redden.'),mode('rol'),go(1368),fly(()=>W.cats[0].saved,0),land,go(1500),go(2028),
-    G('Tik om de trap van het terras op te vliegen.'),fly(()=>P.alt>75,0),fly(()=>P.x>2140,1),land,
-    G('Tik om de oprit neer te leggen.'),act,wait(.6),go(2300),go(1640),
-    G('Tik om de Deventer koek te bezorgen.'),mode('scoot'),go(2780),G('Tik om een boom te planten.'),act,wait(.5),go(2960),
-    G('Tik: de volgende deelscooter rammen.'),go(3560),
-    G('Tik om de tweede kat te redden.'),mode('rol'),go(3638),fly(()=>W.cats[1].saved,0),land,go(3978),
-    G('Tik om naar de steiger van het pontje te vliegen.'),fly(()=>P.alt>75,0),fly(()=>P.x>4090,1),land,
-    G('Tik om de oprit neer te leggen.'),act,wait(.6),go(4225),go(3740),
-    G('Tik om de boeken te bezorgen.'),mode('scoot'),go(4960),G('Tik om de laatste boom te planten.'),act,wait(.5),go(5130),
-    ()=>{if(W.done>=W.total){K();return true;}go(P.x>2600&&P.vx<=0||P.x>5100?300:5200)();return false;}]};
-}
-function botTick(){
-  const b=W.bot;if(!b||b.i>=b.steps.length)return;
-  const hz=W.haz.some(h=>!h.out&&!h.safe&&!h.done);
-  const st=b.steps[b.i];
-  if(st.g){W.gate=st.g;keys.left=keys.right=keys.up=false;}
-  else if(st())b.i++;
-  if(hz)hint('Tik om te ontwijken!',.4);else if(W.gate)hint(W.gate,.4);
+  if(!keys.left&&!keys.right)keys.right=true;else{const r=keys.right;keys.right=!r;keys.left=r;}
+  $('oneBtn').textContent='Keer om';beep(700);
 }
 $('oneBtn').addEventListener('pointerdown',e=>{e.preventDefault();press();});
 stage.addEventListener('pointerdown',e=>{
@@ -446,14 +416,14 @@ const WORDS={right:['rechts','recht','verder','vooruit','rijden','rij'],left:['l
   fly:['vlieg','vliegen','omhoog','hoog','zweef','zweven'],land:['land','landen','omlaag','laag','zak','zakken','neer'],
   swap:['wissel','wisselen','ruil'],rol:['rolstoel'],scoot:['scootmobiel','scooter'],act:['actie','plant','planten']};
 const WMAP={};for(const k in WORDS)for(const w of WORDS[k])WMAP[w]=k;
-function showInfo(){$('ctrlInfo').textContent=voiceMsg||(sound?'Woorden herkennen kan in deze browser niet, geluid wel. Maak een geluid of zeg "ja" bij elk sein en om te ontwijken. Tikken blijft ook werken.'
-  :voice?(ctrl==='one'?'Spraak aan. Zeg "ja" bij elk sein en om te ontwijken. Tikken blijft ook werken.'
+function showInfo(){$('ctrlInfo').textContent=voiceMsg||(sound?(an?'Microfoon aan. Maak een geluid: de balk hieronder moet bewegen. In het spel keert elk geluid SuperTony om; vliegen en wisselen doe je met de knoppen.':'Microfoon wordt aangezet. Geef toestemming als de browser erom vraagt.')
+  :voice?(ctrl==='one'?'Spraak aan. Zeg "keer" om om te keren, en "vlieg", "land" of "wissel". Zeg "start" om te beginnen. Tikken blijft ook werken.'
   :'Spraak aan. Zeg: rechts, links, stop, vlieg, land, wissel. Zeg "start" om te beginnen. Tikken blijft ook werken.'):INFO[ctrl]);}
 function heard(t){const h=$('heard');h.textContent='Gehoord: '+t;h.hidden=false;clearTimeout(heard.t);heard.t=setTimeout(()=>{h.hidden=true;},1800);}
 function voiceCmd(w){
   if(state==='title'){if(w==='start'||w==='begin'||w==='ja')start();return;}
   if(state!=='play'){if(!$('board').hidden&&(w==='opnieuw'||w==='start'))start();else if(!$('win').hidden&&(w==='verder'||w==='scores'))showBoard(true);return;}
-  if(ctrl==='one'){heard(w);lastTap=0;return press();}
+  if(ctrl==='one'&&['keer','om','draai','ja','andersom','omkeren'].includes(w)){heard(w);lastTap=0;return press();}
   const c=WMAP[w];if(!c)return;heard(w);
   if(c==='right'||c==='left'){keys.left=keys.right=false;keys[c]=true;}
   else if(c==='stop'){keys.left=keys.right=false;}
@@ -483,11 +453,13 @@ function listen(){
   rec.onend=()=>{if(!voice)return;const n=performance.now();quickEnds=n-lastStart<1500?quickEnds+1:0;
     if(quickEnds>4){voiceMsg='Spraakherkenning stopt steeds. Tikken werkt nog wel.';return setVoice(false,true);}
     setTimeout(listen,150);};
-  lastStart=performance.now();try{rec.start();}catch(e){}
+  let alive=false;rec.onstart=rec.onaudiostart=()=>{alive=true;};const mine=rec;
+  setTimeout(()=>{if(voice&&!sound&&rec===mine&&!alive){try{rec.onend=null;rec.abort();}catch(e){}rec=null;startSound();}},2500);
+  lastStart=performance.now();try{rec.start();}catch(e){rec=null;return startSound();}
 }
 function setVoice(on,keepMsg){
   voice=!!on;if(!keepMsg)voiceMsg='';
-  if(!voice){sound=false;an=null;if(mic){mic.getTracks().forEach(t=>t.stop());mic=null;}}
+  if(!voice){$('micBar').hidden=true;sound=false;an=null;if(mic){mic.getTracks().forEach(t=>t.stop());mic=null;}}
   $('voiceBtn').textContent=voice?'Spraak aan':'Spraak uit';$('voiceBtn').setAttribute('aria-checked',voice);
   if(voice){if(ctrl==='std')setCtrl('easy');quickEnds=0;listen();}
   else{try{if(rec){rec.onend=null;rec.abort();}}catch(e){}rec=null;$('heard').hidden=true;}
@@ -495,21 +467,26 @@ function setVoice(on,keepMsg){
 }
 /* ---------- geluid als sein: werkt waar de browser geen woorden herkent (o.a. Chrome op iPhone, Firefox) ---------- */
 let sound=false, mic=null, an=null, sbuf=null, floor=.02, lastSnd=0;
+function audioNow(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();}catch(e){}}
 async function startSound(){
   voiceMsg='';sound=true;if(ctrl!=='one')setCtrl('one');showInfo();
-  try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});}
-  catch(e){voiceMsg='De microfoon is geblokkeerd. Sta de microfoon toe voor deze site in de instellingen van je browser en probeer het opnieuw.';return setVoice(false,true);}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){voiceMsg='Deze browser geeft geen toegang tot de microfoon. Tikken werkt wel.';return setVoice(false,true);}
+  try{mic=await navigator.mediaDevices.getUserMedia({audio:true});}
+  catch(e){voiceMsg=e&&(e.name==='NotAllowedError'||e.name==='SecurityError')?'De microfoon is geweigerd. Op een iPhone: Instellingen, Apps, kies je browser (Chrome) en zet Microfoon aan. Herlaad daarna deze pagina en tik op Sta toe.'
+      :e&&e.name==='NotFoundError'?'Er is geen microfoon gevonden.':'De microfoon start niet ('+(e&&e.name||'onbekende fout')+'). Tikken werkt wel.';return setVoice(false,true);}
   if(!voice){mic.getTracks().forEach(t=>t.stop());mic=null;return;}
-  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();an=ac.createAnalyser();an.fftSize=1024;ac.createMediaStreamSource(mic).connect(an);sbuf=new Float32Array(an.fftSize);floor=.02;}
-  catch(e){voiceMsg='Geluid opvangen lukt niet in deze browser. Tikken werkt wel.';setVoice(false,true);}
+  try{audioNow();an=ac.createAnalyser();an.fftSize=1024;ac.createMediaStreamSource(mic).connect(an);sbuf=new Float32Array(an.fftSize);floor=.02;$('micBar').hidden=false;showInfo();}
+  catch(e){voiceMsg='Geluid opvangen lukt niet in deze browser ('+(e&&e.name||'fout')+'). Tikken werkt wel.';setVoice(false,true);}
 }
 function soundTick(t){
-  if(!sound||!an||state!=='play')return;
+  if(!sound||!an)return;
+  if(ac&&ac.state==='suspended'){$('micLvl').style.width='0%';return;}
   an.getFloatTimeDomainData(sbuf);let q=0;for(let i=0;i<sbuf.length;i++)q+=sbuf[i]*sbuf[i];const rms=Math.sqrt(q/sbuf.length), th=Math.max(.045,floor*3.5);
-  if(rms>th){if(t-lastSnd>.6){lastSnd=t;heard('geluid');lastTap=0;press();}}
+  if(state==='title')$('micLvl').style.width=Math.min(100,rms/.2*100)+'%';
+  if(rms>th){if(state==='play'&&t-lastSnd>.6){lastSnd=t;heard('geluid');lastTap=0;press();}}
   else floor+=(rms-floor)*.03;
 }
-if(SR||navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){$('voiceBtn').hidden=false;$('voiceBtn').addEventListener('click',()=>setVoice(!voice));}
+if(SR||navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){$('voiceBtn').hidden=false;$('voiceBtn').addEventListener('click',()=>{audioNow();setVoice(!voice);});}
 const eggs=new Set();let dickens=new Date().getMonth()===11;
 function egg(n){if(eggs.has(n))return false;eggs.add(n);return true;}
 function bells(fs){if(sound)return;fs.forEach((f,i)=>setTimeout(()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();[1,2.76].forEach((m,j)=>{const o=ac.createOscillator(),g=ac.createGain();
@@ -520,7 +497,8 @@ function beep(f){if(sound)return;try{ac=ac||new (window.AudioContext||window.web
   o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.2);}catch(e){}}
 function start(){try{if(ac&&ac.state==='suspended')ac.resume();}catch(e){}
   resetWorld();state='play';$('loc').hidden=false;$('title').hidden=true;$('win').hidden=true;$('board').hidden=true;
-  hint('Deventer heeft je nodig, SuperTony. Rol vanaf de Zwarte Silo naar de Welle en knap de kade op.',5);}
+  $('oneBtn').textContent='Tik om te rijden';
+  hint(ctrl==='one'?'Tik om te gaan rijden. Elke volgende tik keert SuperTony om.':'Deventer heeft je nodig, SuperTony. Rol vanaf de Zwarte Silo naar de Welle en knap de kade op.',5);}
 $('start').addEventListener('click',start);$('again').addEventListener('click',()=>showBoard(true));$('replay').addEventListener('click',start);
 
 /* ---------- scores ---------- */
@@ -573,19 +551,14 @@ function hazards(dt){
   const far=ctrl==='std'?0:voice?650:300;
   if(W.done<W.total&&clock>8){
     if((W.tBike-=dt)<0){W.tBike=(8+rnd(clock)*7)*(ctrl==='std'?1:1.7);const d=rnd(clock*2)<.72?-1:1;W.haz.push({k:'bike',dir:d,x:d<0?camX+viewW+420+far:camX-420-far});beep(1500);setTimeout(()=>beep(1500),140);
-      if(!W.seen.bike&&ctrl!=='one'){W.seen.bike=1;hint('Fatbike op de kade! Vlieg eroverheen, of ram hem op snelheid met de scootmobiel.',4.5);}}
+      if(!W.seen.bike){W.seen.bike=1;hint('Fatbike op de kade! Vlieg eroverheen, of ram hem op snelheid met de scootmobiel.',4.5);}}
     if((W.tGull-=dt)<0){W.tGull=(11+rnd(clock*3)*8)*(ctrl==='std'?1:1.7);const d=rnd(clock*4)<.5?-1:1;W.haz.push({k:'gull',dir:d,x:d<0?camX+viewW+330+far:camX-330-far,alt:118+rnd(clock*5)*34});
-      if(!W.seen.gull&&ctrl!=='one'){W.seen.gull=1;hint('Meeuw in aantocht! Die pikt je alleen als je vliegt, dus blijf even laag.',4.5);}}
+      if(!W.seen.gull){W.seen.gull=1;hint('Meeuw in aantocht! Die pikt je alleen als je vliegt, dus blijf even laag.',4.5);}}
   }
   for(const h of W.haz){
     if(h.out){h.x+=h.ovx*dt;h.oy+=h.ovy*dt;h.ovy+=600*dt;h.rot+=dt*9;continue;}
     h.x+=h.dir*(h.k==='bike'?300:230)*dt;
     const dx=Math.abs(h.x-P.x);
-    if(ctrl==='one'){if(dx<48&&!h.done){h.done=true;
-        if(!h.safe)hurt(h.k==='bike'?'Aangereden door een fatbike.':'Gepikt door een meeuw.');
-        else if(h.k==='bike'){h.out=true;h.ovx=-h.dir*260;h.ovy=-330;h.oy=0;h.rot=0;W.score+=300;shake=.3;beep(220);P.pose=.8;floats.push({x:h.x,y:GY-60,t:0,txt:'Fatbike gestuit! +300'});burst(h.x,GY-30,12,['#fff','#ffe27a'],220);updateHud();}
-        else{W.score+=100;P.pose=.8;floats.push({x:P.x,y:GY-P.alt-130,t:0,txt:'Ontweken! +100'});updateHud();}}
-      continue;}
     if(h.k==='bike'&&dx<44&&Math.abs(P.alt-groundAt(h.x))<40){
       if(P.mode==='scoot'&&Math.abs(P.vx)>240){h.out=true;h.ovx=Math.sign(P.vx)*260;h.ovy=-330;h.oy=0;h.rot=0;W.score+=300;shake=.3;beep(220);
         floats.push({x:h.x,y:GY-60,t:0,txt:'Fatbike gestuit! +300'});burst(h.x,GY-30,12,['#fff','#ffe27a'],220);updateHud();}
@@ -598,13 +571,13 @@ function hazards(dt){
 
 /* ---------- update ---------- */
 function update(dt){
-  clock+=dt;if(ctrl==='one')botTick();
+  clock+=dt;
   const rol=P.mode==='rol', max=rol?230:400, acc=rol?1000:520;
   const dir=(keys.right?1:0)-(keys.left?1:0);
   if(dir){P.vx=clamp(P.vx+dir*acc*(dir*P.vx<0?3:1)*dt,-max,max);P.f=dir;}
   else{const d=(rol?900:600)*dt;P.vx=Math.abs(P.vx)<d?0:P.vx-Math.sign(P.vx)*d;}
   // flying
-  const hov=ctrl==='easy'&&P.hover&&rol;
+  const hov=ctrl!=='std'&&P.hover&&rol;
   if(hov){if(P.energy<=0){P.hover=false;hint('De cape is leeg. Je landt vanzelf en laadt weer op.',3);}
     else{P.energy=Math.max(0,P.energy-.16*dt);P.ground=false;P.va=P.alt<140?200:0;}}
   if(keys.up){
@@ -614,7 +587,7 @@ function update(dt){
   // horizontal move with obstacles
   let nx=clamp(P.x+P.vx*dt,40,WORLD-40);
   if(groundAt(nx)>P.alt+14){
-    hint(rol?(ctrl==='easy'?'Een trap. Tik op Vlieg om omhoog te zweven, rijd erboven en tik nog eens om te landen.':'Een trap. Houd Vlieg ingedrukt en zweef er met je cape op.'):'Hier is alleen een trap. Vlieg er met de rolstoel op en leg een oprit neer.',2.6);
+    hint(rol?(ctrl!=='std'?'Een trap. Tik op Vlieg om omhoog te zweven, rijd erboven en tik nog eens om te landen.':'Een trap. Houd Vlieg ingedrukt en zweef er met je cape op.'):'Hier is alleen een trap. Vlieg er met de rolstoel op en leg een oprit neer.',2.6);
     nx=P.x;P.vx=0;
   }
   for(const b of W.blockers){
@@ -653,7 +626,7 @@ function update(dt){
   for(const b of W.blockers)if(b.cleared)b.anim=Math.min(1,b.anim+dt*2.5);
   for(const p of W.plants)if(p.done)p.grow=Math.min(1,p.grow+dt*.8);
   // contextual prompts
-  if(ctrl==='easy'&&P.ground&&(W.plants.some(p=>!p.done&&Math.abs(p.x-P.x)<45)||W.plats.some(p=>!p.ramp&&P.x>=p.a-22&&P.x<=p.b+22&&P.alt>=p.H-2)))doAct();
+  if(ctrl!=='std'&&P.ground&&(W.plants.some(p=>!p.done&&Math.abs(p.x-P.x)<45)||W.plats.some(p=>!p.ramp&&P.x>=p.a-22&&P.x<=p.b+22&&P.alt>=p.H-2)))doAct();
   if(ctrl==='std'&&hintT<=0&&P.ground){
     if(W.plants.some(p=>!p.done&&Math.abs(p.x-P.x)<55))hint('Leeg plantvak. Druk op Actie (E) om een boom te planten.',1.2);
     else if(W.plats.some(p=>!p.ramp&&P.x>=p.a-22&&P.x<=p.b+22&&P.alt>=p.H-2))hint('Druk op Actie (E) om de oprit uit de kist neer te leggen.',1.2);
@@ -1023,7 +996,7 @@ let last=0;
 function frame(ms){
   const t=ms/1000,dt=Math.min(.033,t-last||0);last=t;
   if(state==='play')update(dt*SPD[ctrl]*(voice?.8:1));
-  if(ctrl==='easy')for(const b of padBtns){const k=b.dataset.k;b.classList.toggle('on',k==='up'?P.hover:!!keys[k]);}
+  if(ctrl!=='std')for(const b of padBtns){const k=b.dataset.k;b.classList.toggle('on',k==='up'?P.hover:!!keys[k]);}
   if(state==='outro'){oT+=dt;P.ground=false;P.f=1;P.vx=160;P.pose=0;P.alt+=(50+oT*300)*dt;P.x+=120*dt;P.wheel+=dt*4;
     if(oT>10&&$('win').hidden&&$('board').hidden){$('win').hidden=false;$('again').focus();}}
   fx(dt);

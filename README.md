@@ -31,23 +31,23 @@ Op het titelscherm kies je uit drie bedieningen. De keuze wordt onthouden.
   Eén tik op een pijl en SuperTony blijft rijden, nog een tik en hij stopt. Eén tik op Vlieg en hij zweeft omhoog en
   blijft hangen. Tikken links of rechts in het beeld werkt ook. Planten en opritten leggen gaat vanzelf, de knoppen
   zijn groot, het tempo ligt lager en je hebt vijf hartjes.
-- **Eén knop**: het hele spel met één tik of één toets (ook een externe schakelaar die als toets werkt). SuperTony
-  rijdt zelf; bij elke klus wacht hij op jouw sein, en met een tik op tijd ontwijk je een fatbike of meeuw.
-  Te vaak of te lang drukken kan geen kwaad.
+- **Eén knop**: één grote knop. SuperTony blijft zelf rijden en elke tik keert hem om; tikken kan ook ergens in het
+  beeld of met een toets. Vliegen en wisselen hebben een eigen, kleinere knop (omhoog en X op het toetsenbord).
+  Planten en opritten leggen gaat vanzelf, het tempo ligt lager en je hebt vijf hartjes.
 
 ## Spraak
 
 Bij "Rustig" en "Eén knop" kun je op het titelscherm ook **Spraak** aanzetten. De browser vraagt dan om de microfoon.
 
 - Rustig: zeg "rechts", "links", "stop", "vlieg", "land" of "wissel". Zeg "start" om te beginnen.
-- Eén knop: zeg "ja" (of een ander woord) bij elk sein en om te ontwijken.
+- Eén knop: zeg "keer" om om te keren, en "vlieg", "land" of "wissel".
 
 Tikken blijft altijd werken. Met spraak aan ligt het tempo nog wat lager en worden fatbikes en meeuwen eerder
 aangekondigd, omdat herkennen ongeveer een seconde duurt. Woorden herkennen gebruikt de spraakherkenning van de
 browser en werkt in Chrome op Android en computer, in Edge, en op iPhone alleen in Safari met Dicteren aan.
 
 Kan de browser geen woorden herkennen (Chrome op iPhone, Firefox), dan schakelt het spel over op **geluid**:
-elk duidelijk geluid telt als sein in "Eén knop". Het geluid blijft op het apparaat en de spelgeluiden gaan dan uit,
+elk duidelijk geluid keert SuperTony om in "Eén knop". Op het titelscherm laat een balk zien of de microfoon iets hoort. Het geluid blijft op het apparaat en de spelgeluiden gaan dan uit,
 zodat het spel zichzelf niet hoort.
 
 ## Punten en hartjes
