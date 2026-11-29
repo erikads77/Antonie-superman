@@ -355,6 +355,13 @@ function doAct(){
 }
 const keymap={ArrowLeft:'left',a:'left',A:'left',ArrowRight:'right',d:'right',D:'right',ArrowUp:'up',w:'up',W:'up',' ':'up'};
 let typed='', seq=[], taps=[];
+function secret(w){            // de getypte geheimen; met spraak aan werken ze ook als gesproken woord
+  if(w==='kowet'){capeMode='kowet';drawPortrait();egg('kowet');hint('Kowet! Rood en geel, de cape van de Adelaarshorst.',4);bells([523,659,784]);}
+  else if(w==='dickens'){dickens=true;egg('dickens');hint('Dickens Festijn! Sneeuw en hoge hoeden op de Welle.',4);bells([659,784,988,784]);}
+  else if(w==='koek'&&state==='play'&&!W.rained){W.rained=true;egg('regen');hint('Koekregen! Het regent Deventer koek.',4);
+    for(let i=0;i<18;i++)W.koek.push({x:clamp(camX+30+rnd(i+clock)*(viewW-60),60,WORLD-60),alt:230+rnd(i*5+clock)*260,got:false,bonus:true});}
+}
+const SAID={kowet:'kowet',koeweit:'kowet',kuwait:'kowet',koweit:'kowet',eagles:'kowet',adelaars:'kowet',dickens:'dickens',dikkens:'dickens',koek:'koek',koekregen:'koek',regenboog:'regenboog',regenboogcape:'regenboog'};
 const KONAMI='arrowup,arrowup,arrowdown,arrowdown,arrowleft,arrowright,arrowleft,arrowright,b,a';
 function rainbow(){capeMode=capeMode==='rainbow'?'':'rainbow';drawPortrait();if(egg('cape'))hint('Regenboogcape! Zo zien ze je vanaf de Worp ook aankomen.',4);bells([784,988,1175,1568]);}
 $('logo').addEventListener('click',()=>{const n=performance.now();taps=taps.filter(t=>n-t<2500);taps.push(n);if(taps.length>=5){taps=[];rainbow();}});
@@ -362,10 +369,7 @@ addEventListener('keydown',e=>{
   if(document.activeElement&&document.activeElement.tagName==='INPUT')return;
   const kk=e.key.toLowerCase();seq.push(kk);seq=seq.slice(-10);if(seq.join(',')===KONAMI){seq=[];rainbow();}
   if(kk.length===1){typed=(typed+kk).slice(-8);
-    if(typed.endsWith('kowet')){capeMode='kowet';drawPortrait();egg('kowet');hint('Kowet! Rood en geel, de cape van de Adelaarshorst.',4);bells([523,659,784]);}
-    if(typed.endsWith('dickens')){dickens=true;egg('dickens');hint('Dickens Festijn! Sneeuw en hoge hoeden op de Welle.',4);bells([659,784,988,784]);}
-    if(typed.endsWith('koek')&&state==='play'&&!W.rained){W.rained=true;egg('regen');hint('Koekregen! Het regent Deventer koek.',4);
-      for(let i=0;i<18;i++)W.koek.push({x:clamp(camX+30+rnd(i+clock)*(viewW-60),60,WORLD-60),alt:230+rnd(i*5+clock)*260,got:false,bonus:true});}
+    for(const w of ['kowet','dickens','koek'])if(typed.endsWith(w))secret(w);
   }
   if(state==='title'&&(e.key==='Enter'||e.key===' ')){e.preventDefault();return start();}
   if(state!=='play')return;
@@ -438,6 +442,7 @@ function showHelp(){
 }
 function heard(t){const h=$('heard');h.textContent='Gehoord: '+t;h.hidden=false;clearTimeout(heard.t);heard.t=setTimeout(()=>{h.hidden=true;},1800);}
 function voiceCmd(w){
+  if(SAID[w]){heard(w);if(SAID[w]==='regenboog'){if(capeMode!=='rainbow')rainbow();}else secret(SAID[w]);return;}
   if(state==='title'){if(w==='start'||w==='begin'||w==='ja')start();return;}
   if(state==='play'&&(w==='help'||w==='hulp')){heard(w);return hint(ctrl==='one'?'Zeg: keer, vlieg, land of wissel.':'Zeg: rechts, links, stop, vlieg, land of wissel.',7);}
   if(state!=='play'){if(!$('board').hidden&&(w==='opnieuw'||w==='start'))start();else if(!$('win').hidden&&(w==='verder'||w==='scores'))showBoard(true);return;}
