@@ -86,6 +86,7 @@ button:focus-visible{outline:3px solid var(--cape);outline-offset:2px}
 .app.easy .pad{gap:12px}.app.easy .pad div{flex:1;gap:12px}
 .app.easy .pad button{flex:1;min-height:88px;font-size:1.25rem}.app.easy .pad .arrow{font-size:2.2rem}
 .app.easy .pad small,.app.easy [data-k="act"]{display:none}
+.loc.heard{left:auto;right:10px;background:var(--cape);color:var(--ink)}
 .opt{padding:8px 16px;font-weight:800;min-height:44px}
 .opt[aria-checked="true"]{background:var(--cape);color:var(--ink);border-color:var(--paper)}
 @media (pointer:fine){.pad button{min-height:38px}}
@@ -106,6 +107,7 @@ button:focus-visible{outline:3px solid var(--cape);outline-offset:2px}
     <canvas id="game"></canvas>
     <div class="hint off" id="hint" role="status"></div>
     <div class="loc" id="loc">Havenkwartier</div>
+    <div class="loc heard" id="heard" hidden></div>
     <div class="overlay" id="title">
       <h2>SuperTony</h2>
       <p>De held op wielen van Deventer. Vanuit zijn tempel, de Zwarte Silo, houdt hij de Welle aan de IJssel toegankelijk, schoon en groen.</p>
@@ -121,6 +123,7 @@ button:focus-visible{outline:3px solid var(--cape);outline-offset:2px}
         <button class="opt" data-c="std" role="radio">Standaard</button>
         <button class="opt" data-c="easy" role="radio">Rustig</button>
         <button class="opt" data-c="one" role="radio">Eén knop</button>
+        <button class="opt" id="voiceBtn" role="switch" aria-checked="false" hidden>Spraak uit</button>
       </div>
       <p class="sub" id="ctrlInfo"></p>
     </div>
@@ -432,9 +435,63 @@ stage.addEventListener('pointerdown',e=>{
 });
 function setCtrl(c){ctrl=c;try{localStorage.setItem('supertony.ctrl',c);}catch(e){}
   document.querySelector('.app').classList.toggle('easy',c==='easy');document.querySelector('.app').classList.toggle('one',c==='one');
-  document.querySelectorAll('.opt').forEach(o=>o.setAttribute('aria-checked',o.dataset.c===c));$('ctrlInfo').textContent=INFO[c];
+  document.querySelectorAll('.opt[data-c]').forEach(o=>o.setAttribute('aria-checked',o.dataset.c===c));showInfo();
   if(state==='title'){resetWorld();resize();}}
-document.querySelectorAll('.opt').forEach(o=>o.addEventListener('click',()=>setCtrl(o.dataset.c)));
+document.querySelectorAll('.opt[data-c]').forEach(o=>o.addEventListener('click',()=>{if(voice&&o.dataset.c==='std')setVoice(false);setCtrl(o.dataset.c);}));
+
+/* ---------- spraak: woorden als schakelaars (Rustig) of als sein (Eén knop) ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let voice=false, rec=null, voiceMsg='', seenWords={}, quickEnds=0, lastStart=0;
+const WORDS={right:['rechts','recht','verder','vooruit','rijden','rij'],left:['links','terug','achteruit'],stop:['stop','ho','halt','wacht','stoppen'],
+  fly:['vlieg','vliegen','omhoog','hoog','zweef','zweven'],land:['land','landen','omlaag','laag','zak','zakken','neer'],
+  swap:['wissel','wisselen','ruil'],rol:['rolstoel'],scoot:['scootmobiel','scooter'],act:['actie','plant','planten']};
+const WMAP={};for(const k in WORDS)for(const w of WORDS[k])WMAP[w]=k;
+function showInfo(){$('ctrlInfo').textContent=voiceMsg||(voice?(ctrl==='one'?'Spraak aan. Zeg "ja" bij elk sein en om te ontwijken. Tikken blijft ook werken.'
+  :'Spraak aan. Zeg: rechts, links, stop, vlieg, land, wissel. Zeg "start" om te beginnen. Tikken blijft ook werken.'):INFO[ctrl]);}
+function heard(t){const h=$('heard');h.textContent='Gehoord: '+t;h.hidden=false;clearTimeout(heard.t);heard.t=setTimeout(()=>{h.hidden=true;},1800);}
+function voiceCmd(w){
+  if(state==='title'){if(w==='start'||w==='begin'||w==='ja')start();return;}
+  if(state!=='play'){if(!$('board').hidden&&(w==='opnieuw'||w==='start'))start();else if(!$('win').hidden&&(w==='verder'||w==='scores'))showBoard(true);return;}
+  if(ctrl==='one'){heard(w);lastTap=0;return press();}
+  const c=WMAP[w];if(!c)return;heard(w);
+  if(c==='right'||c==='left'){keys.left=keys.right=false;keys[c]=true;}
+  else if(c==='stop'){keys.left=keys.right=false;}
+  else if(c==='fly'){if(P.mode==='scoot'){if(P.carry)return hint('Zeg eerst "wissel" om het pakket neer te zetten. Daarna kun je vliegen.',3.5);if(!P.ground)return;doSwitch();}
+    if(P.energy>.15)P.hover=true;else hint('De cape is nog leeg. Wacht even tot hij is opgeladen.',3);}
+  else if(c==='land')P.hover=false;
+  else if(c==='act')doAct();
+  else{if(c==='rol'&&P.mode==='rol'||c==='scoot'&&P.mode==='scoot')return;
+    if(!P.ground){P.hover=false;return hint('Je landt eerst. Zeg daarna nog een keer "wissel".',3);}doSwitch();}
+}
+function onSpeech(e){
+  for(let i=e.resultIndex;i<e.results.length;i++){
+    const ws=e.results[i][0].transcript.toLowerCase().replace(/[^a-zà-ÿ ]/g,' ').split(/\s+/).filter(Boolean), n=seenWords[i]||0;
+    for(let k=n;k<ws.length;k++)voiceCmd(ws[k]);
+    seenWords[i]=Math.max(n,ws.length);
+  }
+}
+function listen(){
+  if(!voice||!SR)return;
+  try{if(rec){rec.onend=null;rec.abort();}}catch(e){}
+  rec=new SR();rec.lang='nl-NL';rec.continuous=true;rec.interimResults=true;seenWords={};
+  rec.onresult=onSpeech;
+  rec.onerror=e=>{if(e.error==='no-speech'||e.error==='aborted')return;
+    voiceMsg=e.error==='not-allowed'||e.error==='service-not-allowed'?'De microfoon is hier geblokkeerd. Sta de microfoon toe, of open het spel via de weblink in Chrome.'
+      :e.error==='audio-capture'?'Er is geen microfoon gevonden.':'Spraakherkenning is nu niet bereikbaar. Controleer de internetverbinding.';
+    setVoice(false,true);};
+  rec.onend=()=>{if(!voice)return;const n=performance.now();quickEnds=n-lastStart<1500?quickEnds+1:0;
+    if(quickEnds>4){voiceMsg='Spraakherkenning stopt steeds. Tikken werkt nog wel.';return setVoice(false,true);}
+    setTimeout(listen,150);};
+  lastStart=performance.now();try{rec.start();}catch(e){}
+}
+function setVoice(on,keepMsg){
+  voice=!!on&&!!SR;if(!keepMsg)voiceMsg='';
+  $('voiceBtn').textContent=voice?'Spraak aan':'Spraak uit';$('voiceBtn').setAttribute('aria-checked',voice);
+  if(voice){if(ctrl==='std')setCtrl('easy');quickEnds=0;listen();}
+  else{try{if(rec){rec.onend=null;rec.abort();}}catch(e){}rec=null;$('heard').hidden=true;}
+  showInfo();
+}
+if(SR){$('voiceBtn').hidden=false;$('voiceBtn').addEventListener('click',()=>setVoice(!voice));}
 const eggs=new Set();let dickens=new Date().getMonth()===11;
 function egg(n){if(eggs.has(n))return false;eggs.add(n);return true;}
 function bells(fs){fs.forEach((f,i)=>setTimeout(()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();[1,2.76].forEach((m,j)=>{const o=ac.createOscillator(),g=ac.createGain();
@@ -494,7 +551,7 @@ function hurt(msg){
   else hint(msg+' Nog '+W.lives+(W.lives===1?' hartje.':' hartjes.'),3);
 }
 function hazards(dt){
-  const far=ctrl==='std'?0:300;
+  const far=ctrl==='std'?0:voice?650:300;
   if(W.done<W.total&&clock>8){
     if((W.tBike-=dt)<0){W.tBike=(8+rnd(clock)*7)*(ctrl==='std'?1:1.7);const d=rnd(clock*2)<.72?-1:1;W.haz.push({k:'bike',dir:d,x:d<0?camX+viewW+420+far:camX-420-far});beep(1500);setTimeout(()=>beep(1500),140);
       if(!W.seen.bike&&ctrl!=='one'){W.seen.bike=1;hint('Fatbike op de kade! Vlieg eroverheen, of ram hem op snelheid met de scootmobiel.',4.5);}}
@@ -946,7 +1003,7 @@ addEventListener('resize',resize);
 let last=0;
 function frame(ms){
   const t=ms/1000,dt=Math.min(.033,t-last||0);last=t;
-  if(state==='play')update(dt*SPD[ctrl]);
+  if(state==='play')update(dt*SPD[ctrl]*(voice?.8:1));
   if(ctrl==='easy')for(const b of padBtns){const k=b.dataset.k;b.classList.toggle('on',k==='up'?P.hover:!!keys[k]);}
   if(state==='outro'){oT+=dt;P.ground=false;P.f=1;P.vx=160;P.pose=0;P.alt+=(50+oT*300)*dt;P.x+=120*dt;P.wheel+=dt*4;
     if(oT>10&&$('win').hidden&&$('board').hidden){$('win').hidden=false;$('again').focus();}}

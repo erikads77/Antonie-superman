@@ -35,6 +35,17 @@ Op het titelscherm kies je uit drie bedieningen. De keuze wordt onthouden.
   rijdt zelf; bij elke klus wacht hij op jouw sein, en met een tik op tijd ontwijk je een fatbike of meeuw.
   Te vaak of te lang drukken kan geen kwaad.
 
+## Spraak
+
+Bij "Rustig" en "Eén knop" kun je op het titelscherm ook **Spraak** aanzetten. De browser vraagt dan om de microfoon.
+
+- Rustig: zeg "rechts", "links", "stop", "vlieg", "land" of "wissel". Zeg "start" om te beginnen.
+- Eén knop: zeg "ja" (of een ander woord) bij elk sein en om te ontwijken.
+
+Tikken blijft altijd werken. Met spraak aan ligt het tempo nog wat lager en worden fatbikes en meeuwen eerder
+aangekondigd, omdat herkennen ongeveer een seconde duurt. Spraak gebruikt de spraakherkenning van de browser en
+werkt in Chrome (ook op Android) en Edge; in Firefox verschijnt de knop niet.
+
 ## Punten en hartjes
 
 Elke klus levert 500 punten op, elke plak koek 150. Wie alles afmaakt krijgt een tijdbonus en 500 punten per
