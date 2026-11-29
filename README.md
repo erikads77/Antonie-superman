@@ -42,6 +42,7 @@ Bij "Rustig" en "Eén knop" kun je op het titelscherm ook **Spraak** aanzetten. 
 - Rustig: zeg "rechts", "links", "stop", "vlieg", "land" of "wissel". Zeg "start" om te beginnen.
 - Eén knop: zeg "keer" om om te keren, en "vlieg", "land" of "wissel".
 
+Zodra spraak aan staat, toont het titelscherm een kaart met alle woorden. Zeg tijdens het spel "help" om ze nog eens te zien.
 Tikken blijft altijd werken. Met spraak aan ligt het tempo nog wat lager en worden fatbikes en meeuwen eerder
 aangekondigd, omdat herkennen ongeveer een seconde duurt. Woorden herkennen gebruikt de spraakherkenning van de
 browser en werkt in Chrome op Android en computer, in Edge, en op iPhone alleen in Safari met Dicteren aan.
