@@ -46,10 +46,7 @@ Tikken blijft altijd werken. Met spraak aan ligt het tempo nog wat lager en word
 aangekondigd, omdat herkennen ongeveer een seconde duurt. Woorden herkennen gebruikt de spraakherkenning van de
 browser en werkt in Chrome op Android en computer, in Edge, en op iPhone alleen in Safari met Dicteren aan.
 
-Kan de browser geen woorden herkennen (Chrome op iPhone, Firefox), dan schakelt het spel over op **geluid**:
-een kort geluid ("ja!") keert SuperTony om en een lang geluid ("vlieeeg") is vliegen of landen, in de stand "Eén knop".
-Op het titelscherm laten een balk en een statusregel zien of de microfoon iets hoort en welke stap eventueel mislukt. Het geluid blijft op het apparaat en de spelgeluiden gaan dan uit,
-zodat het spel zichzelf niet hoort.
+In andere browsers (Chrome op iPhone, Firefox) legt het spel uit dat spraak daar niet kan.
 
 ## Punten en hartjes
 
