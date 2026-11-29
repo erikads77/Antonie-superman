@@ -2,7 +2,7 @@
 
 Een browserspel over SuperTony, de held op wielen van Deventer, met ooglapje, bril en oranje cape.
 Vanuit zijn tempel, de Zwarte Silo, houdt hij de Welle aan de IJssel toegankelijk, schoon en groen,
-afwisselend in een rolstoel en op een scootmobiel.
+afwisselend in een rolstoel, op een scootmobiel en achter een rollator.
 
 Open `index.html` in een browser. Er is geen installatie of build nodig.
 
@@ -17,6 +17,9 @@ Open `index.html` in een browser. Er is geen installatie of build nodig.
 
 - **Rolstoel**: wendbaar en kan met de cape vliegen. Nodig voor trappen en katten in bomen.
 - **Scootmobiel**: snel. Ramt deelscooters van de stoep en vervoert pakketten in het mandje.
+- **Rollator**: traag en blijft aan de grond, maar mept een fatbike zo de IJssel in (500 punten).
+
+Met Wissel ga je van rolstoel naar scootmobiel naar rollator en weer terug.
 
 Er zijn 20 taken: afval oprapen, bomen planten, deelscooters opruimen, katten redden,
 opritten leggen en pakketten bezorgen. Hoe meer er klaar is, hoe kleuriger Deventer wordt.
@@ -53,7 +56,7 @@ In andere browsers (Chrome op iPhone, Firefox) legt het spel uit dat spraak daar
 
 Elke klus levert 500 punten op, elke plak koek 150. Wie alles afmaakt krijgt een tijdbonus en 500 punten per
 overgebleven hartje. Je begint met drie hartjes: fatbikes op de kade en meeuwen in de lucht kosten er elk een.
-Vlieg over een fatbike heen, of ram hem op snelheid met de scootmobiel (300 punten). Zonder hartjes is het spel voorbij.
+Vlieg over een fatbike heen, ram hem op snelheid met de scootmobiel (300 punten) of mep hem met de rollator het water in (500 punten). Zonder hartjes is het spel voorbij.
 
 Na afloop vul je je naam in voor het scorebord. Dat wordt op het eigen apparaat bewaard. Met "Daag iemand uit"
 stuur je een link met je naam en score mee; de ontvanger ziet die als doel op het titelscherm.

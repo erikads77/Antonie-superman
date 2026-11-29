@@ -136,6 +136,7 @@ button:focus-visible{outline:3px solid var(--cape);outline-offset:2px}
       <div class="duo">
         <span><b>Rolstoel</b> wendbaar, vliegt met de cape</span>
         <span><b>Scootmobiel</b> snel, duwt en bezorgt</span>
+        <span><b>Rollator</b> traag, mept fatbikes de IJssel in</span>
       </div>
       <p class="sub" id="tRival" hidden></p>
       <ol class="scores" id="tList"></ol>
@@ -207,7 +208,33 @@ function wheel(c,x,y,r,rot,n){
 
 /* ---------- the hero ---------- */
 // Drawn with its wheels on (0,0), facing right. o: mode, f, t, wheel, speed(0..1), fly(0..1), pose(0..1), carry
+function drawWalker(c,o){
+  const f=o.f,s=o.speed||0,wave=Math.sin(o.t*9),step=Math.sin(o.wheel*2.4),sw=o.swing>0?Math.sin((1-o.swing/.45)*Math.PI):0,sh={x:-6,y:-92};
+  c.save();c.scale(f,1);
+  const ex=sh.x-16-s*54,ey=sh.y+58-s*36+wave*(2+s*5);
+  c.fillStyle=capeFill(c,o.t);c.beginPath();c.moveTo(sh.x+3,sh.y-5);c.quadraticCurveTo(sh.x-14-s*20,sh.y+6,ex-8,ey);c.lineTo(ex+14,ey+8+wave*2);
+  c.quadraticCurveTo(sh.x-8,sh.y+36,sh.x-2,sh.y+26);c.closePath();c.fill();c.strokeStyle=C.capeD;c.lineWidth=1.5;c.stroke();
+  line(c,[-11,-54,-11+step*6,-28,-11+step*12,-3],10,'#24272c');c.fillStyle=C.black;c.beginPath();c.ellipse(-7+step*12,-3,9,4.5,0,0,7);c.fill();
+  c.save();c.translate(22,-70);c.rotate(-sw*1.5);c.translate(-22,70);                     // de rollator, zwaait omhoog bij een mep
+  line(c,[26,-70,15,-9],3.5,C.steel);line(c,[24,-56,41,-9],3.5,C.steel);line(c,[17,-27,37,-27],2.5,C.steel);
+  c.fillStyle=C.black;rr(c,17,-49,23,5,2);c.fill();c.strokeStyle=C.steel;c.lineWidth=1.5;c.strokeRect(20,-43,16,12);
+  c.beginPath();c.moveTo(28,-43);c.lineTo(28,-31);c.moveTo(20,-37);c.lineTo(36,-37);c.stroke();
+  wheel(c,15,-7,7,o.wheel*3,4);wheel(c,41,-7,7,o.wheel*3,4);line(c,[17,-72,29,-70],5,C.black);
+  if(o.cavia&&!sw)drawCavia(c,28,-49,.5,o.t,1);
+  c.restore();
+  line(c,[-9,-54,-9-step*6,-28,-9-step*12,-3],10,C.jeans);c.fillStyle=C.black;c.beginPath();c.ellipse(-5-step*12,-3,9,4.5,0,0,7);c.fill();
+  line(c,[-10,-58,-6,-88],21,C.teal);line(c,[-18,-77,3,-75],3,'#fff');line(c,[-18,-73,3,-71],1,'#b3364a');
+  const ex2=sh.x+6,ey2=sh.y+3;c.fillStyle=C.cape;c.beginPath();for(let i=0;i<6;i++){const a=i*Math.PI/3+Math.PI/6;c.lineTo(ex2+Math.cos(a)*6.5,ey2+Math.sin(a)*6.5);}c.closePath();c.fill();
+  line(c,[ex2-3,ey2-2.6,ex2+3,ey2-2.6],1.6,'#fff');line(c,[ex2,ey2-2.6,ex2,ey2+3.4],1.6,'#fff');
+  line(c,[sh.x+1,sh.y-12,sh.x+2,sh.y-18],7,C.skin);
+  if(o.pose>0&&!sw){const hx=sh.x+24,hy=sh.y-34;line(c,[sh.x+1,sh.y+2,sh.x+18,sh.y-12,hx,hy],8,C.teal);disc(c,hx,hy-3,5,C.skin);
+    line(c,[hx-1,hy-5,hx-5,hy-16],2.8,C.skin);line(c,[hx+1,hy-5,hx+6,hy-15],2.8,C.skin);}
+  else{line(c,[sh.x+1,sh.y+2,9,-76-sw*6,22,-70],8,C.teal);disc(c,23,-70,4.5,C.skin);}
+  c.restore();
+  drawHead(c,(-3+sw*3)*f,-114);
+}
 function drawHero(c,o){
+  if(o.mode==='rollator')return drawWalker(c,o);
   const rol=o.mode==='rol', f=o.f, s=o.speed||0, wave=Math.sin(o.t*9);
   const sh=rol?{x:-7,y:-82}:{x:-19,y:-90}, head=rol?{x:-7,y:-103}:{x:-19,y:-111};
   c.save();c.scale(f,1);
@@ -296,7 +323,7 @@ function capeFill(c,t){
   return C.cape;
 }
 /* ---------- world ---------- */
-let W, P, state='title', hintT=0, clock=0, pShown=0, viewW=640, camX=0, sparks=[], floats=[], shake=0, fwT=0, dustT=0, oT=0;
+let W, P, state='title', hintT=0, clock=0, pShown=0, viewW=640, camX=0, sparks=[], floats=[], splashes=[], shake=0, fwT=0, dustT=0, oT=0;
 function resetWorld(){
   W={
     plats:[{a:2100,b:2500,H:60,ramp:false,name:'het terras aan de Welle'},{a:4050,b:4400,H:60,ramp:false,name:'de steiger van het pontje'}],
@@ -311,7 +338,7 @@ function resetWorld(){
     done:0,total:20
   };
   P={x:300,alt:0,vx:0,va:0,mode:'rol',f:1,energy:1,wheel:0,pose:0,ground:true,carry:null,puff:0,inv:0,hover:false};
-  clock=0;pShown=0;sparks=[];floats=[];shake=0;updateHud();
+  clock=0;pShown=0;sparks=[];floats=[];splashes=[];shake=0;updateHud();
 }
 function groundAt(x){
   let g=0;
@@ -345,18 +372,20 @@ function updateHud(){
   $('mLives').textContent='♥'.repeat(Math.max(0,W.lives))+'♡'.repeat(Math.max(0,MAXL[ctrl]-W.lives));
   $('mScore').textContent=fmt(W.score)+(rival?' / '+fmt(rival.s):'');
   $('mWorld').style.width=(W.done/W.total*100)+'%';$('mCount').textContent=W.done+' / '+W.total;
-  $('mCape').style.width=(P.energy*100)+'%';$('mMode').textContent=P.mode==='rol'?'Rolstoel':'Scootmobiel';
+  $('mCape').style.width=(P.energy*100)+'%';$('mMode').textContent=MNAME[P.mode];
 }
 
 /* ---------- input ---------- */
 const keys={left:false,right:false,up:false};
-function doSwitch(){
+const MODES=['rol','scoot','rollator'], MNAME={rol:'Rolstoel',scoot:'Scootmobiel',rollator:'Rollator'};
+function doSwitch(to){
   if(state!=='play')return;
   if(!P.ground)return hint('Land eerst voordat je wisselt.');
   const drop=P.carry;if(drop){drop.st=0;drop.x=P.x;P.carry=null;}
-  P.mode=P.mode==='rol'?'scoot':'rol';P.puff=.35;beep(330);updateHud();
+  P.mode=MODES.includes(to)?to:MODES[(MODES.indexOf(P.mode)+1)%3];P.hover=false;P.puff=.35;beep(330);updateHud();
   if(drop)return hint('Het pakket staat hier even op de kade. Haal het straks weer op met de scootmobiel.',4);
-  hint(P.mode==='rol'?'Rolstoel: wendbaar, en met de cape kun je vliegen.':'Scootmobiel: snel. Ram rommel van de stoep en bezorg pakketten.',2.6);
+  hint(P.mode==='rol'?'Rolstoel: wendbaar, en met de cape kun je vliegen.':P.mode==='scoot'?'Scootmobiel: snel. Ram rommel van de stoep en bezorg pakketten.'
+    :'Rollator: rustig aan, maar een fatbike mep je er zo de IJssel mee in.',2.8);
 }
 function doAct(){
   if(state!=='play')return;
@@ -414,7 +443,7 @@ function easyKey(k){
   if(state!=='play'||!tapOk())return;
   if(k==='left'||k==='right'){const on=keys[k];keys.left=keys.right=false;keys[k]=!on;}
   else if(k==='up'){
-    if(P.mode==='scoot'){if(P.carry)return hint('Zet eerst het pakket neer met Wissel. Daarna kun je vliegen.',3.5);if(!P.ground)return;doSwitch();}
+    if(P.mode!=='rol'){if(P.carry)return hint('Zet eerst het pakket neer met Wissel. Daarna kun je vliegen.',3.5);if(!P.ground)return;doSwitch('rol');}
     P.hover=!P.hover;if(P.hover&&P.energy<.15){P.hover=false;hint('De cape is nog leeg. Wacht even tot hij is opgeladen.',3);}
   }
   else if(k==='switch'){if(!P.ground){P.hover=false;return hint('Je landt eerst. Tik daarna nog een keer op Wissel.',3);}doSwitch();}
@@ -445,11 +474,11 @@ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let voice=false, rec=null, voiceMsg='', seenWords={}, quickEnds=0, lastStart=0;
 const WORDS={right:['rechts','recht','verder','vooruit','rijden','rij'],left:['links','terug','achteruit'],stop:['stop','ho','halt','wacht','stoppen'],
   fly:['vlieg','vliegen','omhoog','hoog','zweef','zweven'],land:['land','landen','omlaag','laag','zak','zakken','neer'],
-  swap:['wissel','wisselen','ruil'],rol:['rolstoel'],scoot:['scootmobiel','scooter'],act:['actie','plant','planten']};
+  swap:['wissel','wisselen','ruil'],rol:['rolstoel'],scoot:['scootmobiel','scooter'],rollator:['rollator','rollater','rolator'],act:['actie','plant','planten']};
 const WMAP={};for(const k in WORDS)for(const w of WORDS[k])WMAP[w]=k;
 function showInfo(){$('ctrlInfo').textContent=voiceMsg||(voice?'Spraak aan. Zeg "start" om te beginnen.':INFO[ctrl]);showHelp();}
 const HELP=[['start','het spel beginnen'],['rechts','naar rechts rijden'],['links','naar links rijden'],['stop','stilstaan'],
-  ['vlieg','omhoog zweven en blijven hangen'],['land','weer landen'],['wissel','rolstoel of scootmobiel'],['help','deze woorden nog eens laten zien']];
+  ['vlieg','omhoog zweven en blijven hangen'],['land','weer landen'],['wissel','rolstoel, scootmobiel of rollator'],['help','deze woorden nog eens laten zien']];
 function showHelp(){
   $('title').classList.toggle('voiceon',voice);$('vHelp').hidden=!voice;if(!voice)return;
   const rows=ctrl==='one'?[HELP[0],['keer','omkeren, hij blijft zelf rijden'],...HELP.slice(4)]:HELP, dl=$('vList');dl.textContent='';
@@ -465,12 +494,12 @@ function voiceCmd(w){
   const c=WMAP[w];if(!c)return;heard(w);
   if(c==='right'||c==='left'){keys.left=keys.right=false;keys[c]=true;}
   else if(c==='stop'){keys.left=keys.right=false;}
-  else if(c==='fly'){if(P.mode==='scoot'){if(P.carry)return hint('Zeg eerst "wissel" om het pakket neer te zetten. Daarna kun je vliegen.',3.5);if(!P.ground)return;doSwitch();}
+  else if(c==='fly'){if(P.mode!=='rol'){if(P.carry)return hint('Zeg eerst "wissel" om het pakket neer te zetten. Daarna kun je vliegen.',3.5);if(!P.ground)return;doSwitch('rol');}
     if(P.energy>.15)P.hover=true;else hint('De cape is nog leeg. Wacht even tot hij is opgeladen.',3);}
   else if(c==='land')P.hover=false;
   else if(c==='act')doAct();
-  else{if(c==='rol'&&P.mode==='rol'||c==='scoot'&&P.mode==='scoot')return;
-    if(!P.ground){P.hover=false;return hint('Je landt eerst. Zeg daarna nog een keer "wissel".',3);}doSwitch();}
+  else{if(c===P.mode)return;
+    if(!P.ground){P.hover=false;return hint('Je landt eerst. Zeg daarna nog een keer "wissel".',3);}doSwitch(c==='swap'?null:c);}
 }
 function onSpeech(e){
   for(let i=e.resultIndex;i<e.results.length;i++){
@@ -599,37 +628,42 @@ function hazards(dt){
   const far=ctrl==='std'?0:voice?650:300;
   if(W.done<W.total&&clock>8){
     if((W.tBike-=dt)<0){W.tBike=(8+rnd(clock)*7)*(ctrl==='std'?1:1.7);const d=rnd(clock*2)<.72?-1:1;W.haz.push({k:'bike',dir:d,x:d<0?camX+viewW+420+far:camX-420-far});beep(1500);setTimeout(()=>beep(1500),140);
-      if(!W.seen.bike){W.seen.bike=1;hint('Fatbike op de kade! Vlieg eroverheen, of ram hem op snelheid met de scootmobiel.',4.5);}}
+      if(!W.seen.bike){W.seen.bike=1;hint('Fatbike op de kade! Vlieg eroverheen, ram hem met de scootmobiel, of mep hem met de rollator de IJssel in.',5);}}
     if((W.tGull-=dt)<0){W.tGull=(11+rnd(clock*3)*8)*(ctrl==='std'?1:1.7);const d=rnd(clock*4)<.5?-1:1;W.haz.push({k:'gull',dir:d,x:d<0?camX+viewW+330+far:camX-330-far,alt:118+rnd(clock*5)*34});
       if(!W.seen.gull){W.seen.gull=1;hint('Meeuw in aantocht! Die pikt je alleen als je vliegt, dus blijf even laag.',4.5);}}
   }
   for(const h of W.haz){
-    if(h.out){h.x+=h.ovx*dt;h.oy+=h.ovy*dt;h.ovy+=600*dt;h.rot+=dt*9;continue;}
+    if(h.out){h.x+=h.ovx*dt;h.oy+=h.ovy*dt;h.ovy+=600*dt;h.rot+=dt*9;
+      if(h.splash&&!h.wet&&h.ovy>0&&h.oy>44){h.wet=true;splashes.push({x:h.x,t:0});beep(95);setTimeout(()=>beep(70),90);}continue;}
     h.x+=h.dir*(h.k==='bike'?300:230)*dt;
     const dx=Math.abs(h.x-P.x);
     if(h.k==='bike'&&dx<44&&Math.abs(P.alt-groundAt(h.x))<40){
-      if(P.mode==='scoot'&&Math.abs(P.vx)>240){h.out=true;h.ovx=Math.sign(P.vx)*260;h.ovy=-330;h.oy=0;h.rot=0;W.score+=300;shake=.3;beep(220);
+      if(P.mode==='rollator'&&P.ground){const d=h.x>=P.x?1:-1;h.out=true;h.splash=true;h.ovx=d*150;h.ovy=-430;h.oy=0;h.rot=0;P.swing=.45;P.f=d;W.score+=500;shake=.35;beep(180);setTimeout(()=>beep(260),70);
+        floats.push({x:h.x,y:GY-70,t:0,txt:'Mep! +500'});burst(h.x,GY-40,12,['#fff','#ffe27a'],240);updateHud();
+        if(!W.seen.bat){W.seen.bat=1;hint('Mep! Met de rollator sla je een fatbike zo de IJssel in.',3.5);}}
+      else if(P.mode==='scoot'&&Math.abs(P.vx)>240){h.out=true;h.ovx=Math.sign(P.vx)*260;h.ovy=-330;h.oy=0;h.rot=0;W.score+=300;shake=.3;beep(220);
         floats.push({x:h.x,y:GY-60,t:0,txt:'Fatbike gestuit! +300'});burst(h.x,GY-30,12,['#fff','#ffe27a'],220);updateHud();}
       else hurt('Aangereden door een fatbike.');
     }
     if(h.k==='gull'&&!P.ground&&dx<38&&h.alt>P.alt+14&&h.alt<P.alt+128)hurt('Gepikt door een meeuw.');
   }
-  W.haz=W.haz.filter(h=>h.out?h.oy<200:Math.abs(h.x-P.x)<viewW+700);
+  W.haz=W.haz.filter(h=>h.out?h.oy<(h.splash?70:200):Math.abs(h.x-P.x)<viewW+700);
 }
 
 /* ---------- update ---------- */
 function update(dt){
   clock+=dt;
-  const rol=P.mode==='rol', max=rol?230:400, acc=rol?1000:520;
+  const rol=P.mode==='rol', walk=P.mode==='rollator', max=rol?230:walk?150:400, acc=rol?1000:walk?800:520;
+  P.swing=Math.max(0,(P.swing||0)-dt);
   const dir=(keys.right?1:0)-(keys.left?1:0);
   if(dir){P.vx=clamp(P.vx+dir*acc*(dir*P.vx<0?3:1)*dt,-max,max);P.f=dir;}
-  else{const d=(rol?900:600)*dt;P.vx=Math.abs(P.vx)<d?0:P.vx-Math.sign(P.vx)*d;}
+  else{const d=(rol||walk?900:600)*dt;P.vx=Math.abs(P.vx)<d?0:P.vx-Math.sign(P.vx)*d;}
   // flying
   const hov=ctrl!=='std'&&P.hover&&rol;
   if(hov){if(P.energy<=0){P.hover=false;hint('De cape is leeg. Je landt vanzelf en laadt weer op.',3);}
     else{P.energy=Math.max(0,P.energy-.16*dt);P.ground=false;P.va=P.alt<140?200:0;}}
   if(keys.up){
-    if(!rol){if(P.ground)hint('De scootmobiel blijft aan de grond. Wissel naar de rolstoel om te vliegen.',2.2);}
+    if(!rol){if(P.ground)hint((walk?'Met de rollator blijf je':'De scootmobiel blijft')+' aan de grond. Wissel naar de rolstoel om te vliegen.',2.2);}
     else if(P.energy>0){P.va=Math.min(P.va+1900*dt,220);P.energy=Math.max(0,P.energy-.5*dt);P.ground=false;}
   }
   // horizontal move with obstacles
@@ -643,7 +677,7 @@ function update(dt){
     const d0=Math.abs(P.x-b.x), d1=Math.abs(nx-b.x);
     if(d1<58&&d1<d0){
       if(!rol&&Math.abs(P.vx)>240){b.cleared=true;b.dir=Math.sign(P.vx);P.vx*=.55;shake=.3;score(b.x,GY-30,'Deelscooter netjes in het vak. De Welle is weer vrij.');}
-      else{nx=P.x;P.vx=0;hint(rol?'Deze deelscooter blokkeert de stoep. Ram hem weg met de scootmobiel, of vlieg eroverheen.':'Neem een aanloop en ram de deelscooter op snelheid in het vak.',2.6);}
+      else{nx=P.x;P.vx=0;hint(rol?'Deze deelscooter blokkeert de stoep. Ram hem weg met de scootmobiel, of vlieg eroverheen.':walk?'Daar is de rollator te licht voor. Ram de deelscooter weg met de scootmobiel.':'Neem een aanloop en ram de deelscooter op snelheid in het vak.',2.6);}
     }
   }
   P.x=nx;P.wheel+=P.vx*dt/26;
@@ -667,7 +701,7 @@ function update(dt){
   for(const c of W.cats)if(!c.saved&&Math.abs(c.x+18-P.x)<48&&P.alt>70){c.saved=true;score(c.x+18,GY-200,'Kat gered uit de boom.');}
   for(const k of W.packs){
     if(k.st===0&&Math.abs(k.x-P.x)<44&&Math.abs(groundAt(k.x)-P.alt)<20){
-      if(rol){if(hintT<=0)hint('Dit is te zwaar voor op schoot. Haal het op met de scootmobiel.',2.4);}
+      if(P.mode!=='scoot'){if(hintT<=0)hint('Dit is te zwaar om zo mee te nemen. Haal het op met de scootmobiel.',2.4);}
       else if(!P.carry){k.st=1;P.carry=k;beep(520);hint(k.what+' ligt in het mandje. Breng het naar '+k.who+', verderop rechts. Loop je vast? Met Wissel zet je het even neer.',5);}
     }else if(k.st===1&&Math.abs(k.tx-P.x)<56){k.st=2;P.carry=null;score(k.tx,GY-groundAt(k.tx)-70,'Bezorgd bij '+k.who+'.');}
   }
@@ -696,6 +730,7 @@ function fx(dt){
   for(const s of sparks){s.t+=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.vy+=(s.g==null?420:s.g)*dt;}
   sparks=sparks.filter(s=>s.t<s.life);
   for(const f of floats)f.t+=dt;floats=floats.filter(f=>f.t<1.3);
+  for(const sp of splashes)sp.t+=dt;splashes=splashes.filter(sp=>sp.t<1);
 }
 
 /* ---------- drawing ---------- */
@@ -957,13 +992,17 @@ function render(t){
   ctx.save();ctx.translate(P.x,GY-P.alt);
   if(P.puff>0){const k=1+Math.sin(P.puff/.35*Math.PI)*.14;ctx.scale(k,k);}
   if(!P.ground)ctx.rotate(-.13*P.f*Math.min(1,Math.abs(P.vx)/200));
-  if(!(P.inv>0&&Math.floor(t*14)%2))drawHero(ctx,{mode:P.mode,f:P.f,t,wheel:P.wheel,speed:Math.abs(P.vx)/400,fly:P.ground?0:1,pose:P.pose,carry:!!P.carry,cavia:W.cavia});
+  if(!(P.inv>0&&Math.floor(t*14)%2))drawHero(ctx,{mode:P.mode,f:P.f,t,wheel:P.wheel,speed:Math.abs(P.vx)/400,fly:P.ground?0:1,pose:P.pose,carry:!!P.carry,cavia:W.cavia,swing:P.swing});
   ctx.restore();
   drawHazards(t);
   for(const k of sparks){ctx.globalAlpha=1-k.t/k.life;disc(ctx,k.x,k.y,k.r,k.col);}
   ctx.globalAlpha=1;ctx.restore();
   drawWater(p,t);
-  ctx.save();ctx.translate(-camX,0);ctx.font='800 15px Nunito, sans-serif';ctx.textAlign='center';
+  ctx.save();ctx.translate(-camX,0);
+  for(const sp of splashes){const k=sp.t;ctx.globalAlpha=1-k;ctx.strokeStyle='#fff';ctx.lineWidth=2.5;      // plons in de IJssel
+    for(const m of [1,.55]){ctx.beginPath();ctx.ellipse(sp.x,WY+14,(18+70*k)*m,(3+9*k)*m,0,0,7);ctx.stroke();}
+    for(let i=0;i<11;i++){const a=(i-5)*.22,v=150+rnd(i+sp.x)*120;disc(ctx,sp.x+Math.sin(a)*v*k,WY+12-(Math.cos(a)*v*k-330*k*k),3.2-k*2,i%2?'#dff3ff':'#fff');}}
+  ctx.globalAlpha=1;ctx.font='800 15px Nunito, sans-serif';ctx.textAlign='center';
   for(const f of floats){ctx.globalAlpha=1-f.t/1.3;ctx.lineWidth=4;ctx.strokeStyle='#10222b';ctx.strokeText(f.txt,f.x,f.y-f.t*40);ctx.fillStyle='#fff';ctx.fillText(f.txt,f.x,f.y-f.t*40);}
   ctx.globalAlpha=1;ctx.textAlign='left';ctx.restore();
   drawWarnings(t);
@@ -1031,9 +1070,10 @@ function drawOutro(t){
 }
 function drawPortrait(){
   const c=$('portrait').getContext('2d');c.clearRect(0,0,760,400);
-  c.fillStyle='rgba(255,255,255,.07)';c.beginPath();c.ellipse(190,372,160,14,0,0,7);c.ellipse(560,372,180,14,0,0,7);c.fill();
-  c.save();c.translate(200,368);c.scale(2.9,2.9);drawHero(c,{mode:'rol',f:1,t:.2,wheel:.6,speed:.35,pose:1});c.restore();
-  c.save();c.translate(560,368);c.scale(2.9,2.9);drawHero(c,{mode:'scoot',f:1,t:.9,wheel:.3,speed:.5,pose:0,carry:true});c.restore();
+  c.fillStyle='rgba(255,255,255,.07)';c.beginPath();c.ellipse(130,374,120,11,0,0,7);c.ellipse(385,374,140,11,0,0,7);c.ellipse(650,374,95,11,0,0,7);c.fill();
+  c.save();c.translate(140,370);c.scale(2.25,2.25);drawHero(c,{mode:'rol',f:1,t:.2,wheel:.6,speed:.35,pose:1});c.restore();
+  c.save();c.translate(390,370);c.scale(2.25,2.25);drawHero(c,{mode:'scoot',f:1,t:.9,wheel:.3,speed:.5,pose:0,carry:true});c.restore();
+  c.save();c.translate(640,370);c.scale(2.25,2.25);drawHero(c,{mode:'rollator',f:1,t:.5,wheel:.5,speed:.25,pose:0});c.restore();
 }
 
 /* ---------- loop ---------- */
