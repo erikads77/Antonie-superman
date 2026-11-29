@@ -80,6 +80,14 @@ button:focus-visible{outline:3px solid var(--cape);outline-offset:2px}
 .pad button small{display:block;font-weight:600;font-size:.65rem;color:var(--muted)}
 .pad button.on{background:var(--teal)}
 .pad .arrow{font-size:1.4rem}
+.pad .onebtn{display:none;width:100%;min-height:132px;font-family:var(--display);font-size:2.8rem;letter-spacing:.08em;background:var(--cape);color:var(--ink);border-color:var(--paper)}
+.pad .onebtn.on{background:var(--paper)}
+.app.one .pad div{display:none}.app.one .pad .onebtn{display:block}
+.app.easy .pad{gap:12px}.app.easy .pad div{flex:1;gap:12px}
+.app.easy .pad button{flex:1;min-height:88px;font-size:1.25rem}.app.easy .pad .arrow{font-size:2.2rem}
+.app.easy .pad small,.app.easy [data-k="act"]{display:none}
+.opt{padding:8px 16px;font-weight:800;min-height:44px}
+.opt[aria-checked="true"]{background:var(--cape);color:var(--ink);border-color:var(--paper)}
 @media (pointer:fine){.pad button{min-height:38px}}
 </style>
 </head>
@@ -109,7 +117,12 @@ button:focus-visible{outline:3px solid var(--cape);outline-offset:2px}
       <p class="sub" id="tRival" hidden></p>
       <ol class="scores" id="tList"></ol>
       <button class="go" id="start">Start</button>
-      <p class="sub">Pijltjes of A/D rijden · Omhoog of spatie vliegen · X wisselen · E actie</p>
+      <div class="row" id="ctrlRow" role="radiogroup" aria-label="Bediening">
+        <button class="opt" data-c="std" role="radio">Standaard</button>
+        <button class="opt" data-c="easy" role="radio">Rustig</button>
+        <button class="opt" data-c="one" role="radio">Eén knop</button>
+      </div>
+      <p class="sub" id="ctrlInfo"></p>
     </div>
     <div class="overlay end" id="win" hidden>
       <h2>Vrede op aarde</h2>
@@ -136,6 +149,7 @@ button:focus-visible{outline:3px solid var(--cape);outline-offset:2px}
       <button data-k="up">Vlieg<small>spatie</small></button>
       <button data-k="act">Actie<small>E</small></button>
     </div>
+    <button class="onebtn" id="oneBtn" type="button">Tik</button>
   </div>
 </div>
 <script>
@@ -240,7 +254,12 @@ function drawHead(c,x,y){
   c.restore();
 }
 
-let capeMode='';
+let capeMode='', ctrl='std';
+try{const c=localStorage.getItem('supertony.ctrl');if(c==='easy'||c==='one')ctrl=c;}catch(e){}
+const MAXL={std:3,easy:5,one:5}, SPD={std:1,easy:.8,one:.85};
+const INFO={std:'Knoppen ingedrukt houden. Pijltjes of A/D rijden, omhoog of spatie vliegen, X wisselen, E actie.',
+  easy:'Eén tik per keer, niets vasthouden. Grote knoppen, trager tempo en 5 hartjes. Planten en opritten leggen gaat vanzelf.',
+  one:'Alles met één knop: tik ergens op het scherm of druk op een toets. SuperTony rijdt zelf, jij geeft het sein. 5 hartjes.'};
 function capeFill(c,t){
   if(capeMode==='rainbow')return 'hsl('+(t*140%360)+',95%,58%)';
   if(capeMode==='kowet'){const g=c.createLinearGradient(-78,0,2,0);for(let i=0;i<8;i++){const k=i%2?'#f2c230':'#c8202a';g.addColorStop(i/8,k);g.addColorStop((i+1)/8-.001,k);}return g;}
@@ -258,10 +277,10 @@ function resetWorld(){
     cats:[1350,3620].map(x=>({x,saved:false})),
     packs:[{x:1700,tx:2940,st:0,who:'mevrouw De Wit',what:'De doos Deventer koek',col:'#c8362e'},{x:3800,tx:4860,st:0,who:'meneer Jansen',what:'De stapel boeken van de boekenmarkt',col:'#3d6fa8'}],
     koekN:0,
-    haz:[],tBike:11,tGull:16,lives:3,score:0,cavia:false,bell:false,rained:false,seen:{},
+    haz:[],tBike:11,tGull:16,lives:MAXL[ctrl],gate:null,bot:ctrl==='one'?buildBot():null,score:0,cavia:false,bell:false,rained:false,seen:{},
     done:0,total:20
   };
-  P={x:300,alt:0,vx:0,va:0,mode:'rol',f:1,energy:1,wheel:0,pose:0,ground:true,carry:null,puff:0,inv:0};
+  P={x:300,alt:0,vx:0,va:0,mode:'rol',f:1,energy:1,wheel:0,pose:0,ground:true,carry:null,puff:0,inv:0,hover:false};
   clock=0;pShown=0;sparks=[];floats=[];shake=0;updateHud();
 }
 function groundAt(x){
@@ -293,7 +312,7 @@ function burst(x,y,n,cols,sp){for(let i=0;i<n;i++){const a=rnd(i*3.3+x+clock)*6.
   sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-60,t:0,life:.9,col:cols[i%cols.length],r:3});}}
 function updateHud(){
   $('mKoek').textContent='Koek '+W.koekN+' / '+KOEK;
-  $('mLives').textContent='♥'.repeat(Math.max(0,W.lives))+'♡'.repeat(Math.max(0,3-W.lives));
+  $('mLives').textContent='♥'.repeat(Math.max(0,W.lives))+'♡'.repeat(Math.max(0,MAXL[ctrl]-W.lives));
   $('mScore').textContent=fmt(W.score)+(rival?' / '+fmt(rival.s):'');
   $('mWorld').style.width=(W.done/W.total*100)+'%';$('mCount').textContent=W.done+' / '+W.total;
   $('mCape').style.width=(P.energy*100)+'%';$('mMode').textContent=P.mode==='rol'?'Rolstoel':'Scootmobiel';
@@ -333,19 +352,89 @@ addEventListener('keydown',e=>{
   }
   if(state==='title'&&(e.key==='Enter'||e.key===' ')){e.preventDefault();return start();}
   if(state!=='play')return;
+  if(ctrl==='one'){if(!e.repeat&&!e.metaKey&&!e.ctrlKey&&e.key!=='Tab')press();if(e.key===' '||keymap[e.key])e.preventDefault();return;}
+  if(ctrl==='easy'&&keymap[e.key]){if(!e.repeat)easyKey(keymap[e.key]);e.preventDefault();return;}
   if(keymap[e.key]){keys[keymap[e.key]]=true;e.preventDefault();}
   else if(!e.repeat&&(e.key==='x'||e.key==='X'||e.key==='Shift'))doSwitch();
   else if(!e.repeat&&(e.key==='e'||e.key==='E'||e.key==='Enter'))doAct();
 });
-addEventListener('keyup',e=>{if(keymap[e.key])keys[keymap[e.key]]=false;});
+addEventListener('keyup',e=>{if(ctrl==='std'&&keymap[e.key])keys[keymap[e.key]]=false;});
 addEventListener('blur',()=>{keys.left=keys.right=keys.up=false;});
 document.querySelectorAll('.pad button').forEach(b=>{
-  const k=b.dataset.k, off=()=>{if(k in keys)keys[k]=false;b.classList.remove('on');};
-  b.addEventListener('pointerdown',e=>{e.preventDefault();b.classList.add('on');
+  const k=b.dataset.k;if(!k)return;
+  const off=()=>{if(ctrl!=='std')return;if(k in keys)keys[k]=false;b.classList.remove('on');};
+  b.addEventListener('pointerdown',e=>{e.preventDefault();if(ctrl==='easy')return easyKey(k);b.classList.add('on');
     if(k in keys)keys[k]=true;else if(k==='switch')doSwitch();else doAct();});
   ['pointerup','pointerleave','pointercancel'].forEach(n=>b.addEventListener(n,off));
   b.addEventListener('contextmenu',e=>e.preventDefault());
 });
+/* ---------- rustige bediening: elke tik is een schakelaar ---------- */
+let lastTap=0;
+const tapOk=()=>{const n=performance.now();if(n-lastTap<180)return false;lastTap=n;return true;};
+function easyKey(k){
+  if(state!=='play'||!tapOk())return;
+  if(k==='left'||k==='right'){const on=keys[k];keys.left=keys.right=false;keys[k]=!on;}
+  else if(k==='up'){
+    if(P.mode==='scoot'){if(P.carry)return hint('Zet eerst het pakket neer met Wissel. Daarna kun je vliegen.',3.5);if(!P.ground)return;doSwitch();}
+    P.hover=!P.hover;if(P.hover&&P.energy<.15){P.hover=false;hint('De cape is nog leeg. Wacht even tot hij is opgeladen.',3);}
+  }
+  else if(k==='switch'){if(!P.ground){P.hover=false;return hint('Je landt eerst. Tik daarna nog een keer op Wissel.',3);}doSwitch();}
+  else doAct();
+}
+/* ---------- één knop: SuperTony rijdt zelf, de speler geeft het sein ---------- */
+function press(){
+  if(state!=='play'||!tapOk())return;
+  $('oneBtn').classList.add('on');setTimeout(()=>$('oneBtn').classList.remove('on'),140);
+  const hz=W.haz.find(h=>!h.out&&!h.safe&&!h.done);
+  if(hz){hz.safe=true;beep(1200);floats.push({x:P.x,y:GY-P.alt-130,t:0,txt:'Paraat!'});return;}
+  if(W.gate){W.gate=null;W.bot.i++;beep(700);}
+}
+function buildBot(){
+  const K=()=>{keys.left=keys.right=keys.up=false;};
+  let lx=0,lt=0,rev=0;
+  const go=x=>()=>{const dx=x-P.x,br=P.vx*P.vx/(2*(P.mode==='rol'?900:600));
+    if(Math.abs(dx)<12+br){K();return Math.abs(P.vx)<25;}
+    if(Math.abs(P.x-lx)>3){lx=P.x;lt=clock;}else if(clock-lt>1.2){rev=clock+.9;lt=clock;}   // stuck against something: take a run-up
+    const d=clock<rev?-Math.sign(dx):Math.sign(dx);keys.right=d>0;keys.left=d<0;return false;};
+  const mode=m=>()=>{K();if(!P.ground)return false;if(P.carry&&m==='rol')return true;if(P.mode!==m)doSwitch();return true;};
+  const act=()=>{K();if(!P.ground)return false;doAct();return true;};
+  const fly=(pred,dir)=>()=>{if(P.ground&&P.energy<.9){K();return false;}keys.up=true;keys.right=dir>0;keys.left=false;if(pred()){K();return true;}return false;};
+  const land=()=>{K();return P.ground;};
+  const wait=sec=>{let t=null;return()=>{K();t=t??clock;if(clock-t>sec){t=null;return true;}return false;};};
+  const G=g=>({g});
+  return {i:0,steps:[G('Tik om te vertrekken vanaf de tempel.'),go(800),G('Tik om een boom te planten.'),act,wait(.6),
+    G('Tik: op de scootmobiel de deelscooter van de stoep rammen.'),mode('scoot'),go(1300),
+    G('Tik om de kat uit de boom te redden.'),mode('rol'),go(1368),fly(()=>W.cats[0].saved,0),land,go(1500),go(2028),
+    G('Tik om de trap van het terras op te vliegen.'),fly(()=>P.alt>75,0),fly(()=>P.x>2140,1),land,
+    G('Tik om de oprit neer te leggen.'),act,wait(.6),go(2300),go(1640),
+    G('Tik om de Deventer koek te bezorgen.'),mode('scoot'),go(2780),G('Tik om een boom te planten.'),act,wait(.5),go(2960),
+    G('Tik: de volgende deelscooter rammen.'),go(3560),
+    G('Tik om de tweede kat te redden.'),mode('rol'),go(3638),fly(()=>W.cats[1].saved,0),land,go(3978),
+    G('Tik om naar de steiger van het pontje te vliegen.'),fly(()=>P.alt>75,0),fly(()=>P.x>4090,1),land,
+    G('Tik om de oprit neer te leggen.'),act,wait(.6),go(4225),go(3740),
+    G('Tik om de boeken te bezorgen.'),mode('scoot'),go(4960),G('Tik om de laatste boom te planten.'),act,wait(.5),go(5130),
+    ()=>{if(W.done>=W.total){K();return true;}go(P.x>2600&&P.vx<=0||P.x>5100?300:5200)();return false;}]};
+}
+function botTick(){
+  const b=W.bot;if(!b||b.i>=b.steps.length)return;
+  const hz=W.haz.some(h=>!h.out&&!h.safe&&!h.done);
+  const st=b.steps[b.i];
+  if(st.g){W.gate=st.g;keys.left=keys.right=keys.up=false;}
+  else if(st())b.i++;
+  if(hz)hint('Tik om te ontwijken!',.4);else if(W.gate)hint(W.gate,.4);
+}
+$('oneBtn').addEventListener('pointerdown',e=>{e.preventDefault();press();});
+stage.addEventListener('pointerdown',e=>{
+  if(state!=='play'||ctrl==='std')return;
+  if(ctrl==='one')return press();
+  const r=stage.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width;      // rustig: tik links of rechts in beeld om te rijden, midden om te stoppen
+  if(fx<.36)easyKey('left');else if(fx>.64)easyKey('right');else if(tapOk())keys.left=keys.right=false;
+});
+function setCtrl(c){ctrl=c;try{localStorage.setItem('supertony.ctrl',c);}catch(e){}
+  document.querySelector('.app').classList.toggle('easy',c==='easy');document.querySelector('.app').classList.toggle('one',c==='one');
+  document.querySelectorAll('.opt').forEach(o=>o.setAttribute('aria-checked',o.dataset.c===c));$('ctrlInfo').textContent=INFO[c];
+  if(state==='title'){resetWorld();resize();}}
+document.querySelectorAll('.opt').forEach(o=>o.addEventListener('click',()=>setCtrl(o.dataset.c)));
 const eggs=new Set();let dickens=new Date().getMonth()===11;
 function egg(n){if(eggs.has(n))return false;eggs.add(n);return true;}
 function bells(fs){fs.forEach((f,i)=>setTimeout(()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();[1,2.76].forEach((m,j)=>{const o=ac.createOscillator(),g=ac.createGain();
@@ -365,7 +454,7 @@ function loadScores(){try{const a=JSON.parse(localStorage.getItem(LS));return Ar
 function saveScores(a){try{localStorage.setItem(LS,JSON.stringify(a.sort((x,y)=>y.s-x.s).slice(0,10)));}catch(e){}}
 function listScores(el,n,mark){
   const a=loadScores().sort((x,y)=>y.s-x.s).slice(0,n);el.textContent='';
-  for(const r of a){const li=document.createElement('li'),b=document.createElement('b');li.textContent=String(r.n)+(r.c?' (uitdager)':'');b.textContent=fmt(r.s);li.appendChild(b);if(mark&&r.id===mark)li.className='me';el.appendChild(li);}
+  for(const r of a){const li=document.createElement('li'),b=document.createElement('b');li.textContent=String(r.n)+(r.c?' (uitdager)':r.m==='easy'?' (rustig)':r.m==='one'?' (één knop)':'');b.textContent=fmt(r.s);li.appendChild(b);if(mark&&r.id===mark)li.className='me';el.appendChild(li);}
   if(!a.length&&n>3){const li=document.createElement('li');li.className='empty';li.textContent='Nog geen scores op dit apparaat. Zet de eerste neer.';el.appendChild(li);}
 }
 let rival=null, myName='';
@@ -383,7 +472,7 @@ function showBoard(win){
 }
 $('bForm').addEventListener('submit',e=>{e.preventDefault();if(W.saved)return;W.saved=true;
   myName=$('bName').value.trim().slice(0,12)||'Anoniem';try{localStorage.setItem('supertony.name',myName);}catch(e2){}
-  const id=Date.now(),a=loadScores();a.push({n:myName,s:W.score,id});saveScores(a);$('bForm').hidden=true;listScores($('bList'),8,id);listScores($('tList'),3);});
+  const id=Date.now(),a=loadScores();a.push({n:myName,s:W.score,id,m:ctrl});saveScores(a);$('bForm').hidden=true;listScores($('bList'),8,id);listScores($('tList'),3);});
 $('share').addEventListener('click',async()=>{
   const n=($('bName').value.trim()||myName||'Iemand').slice(0,12),base=/github\.io$/.test(location.hostname)?location.origin+location.pathname:PUB;
   const url=base+'#u='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify({n,s:W.score})))));
@@ -405,16 +494,22 @@ function hurt(msg){
   else hint(msg+' Nog '+W.lives+(W.lives===1?' hartje.':' hartjes.'),3);
 }
 function hazards(dt){
+  const far=ctrl==='std'?0:300;
   if(W.done<W.total&&clock>8){
-    if((W.tBike-=dt)<0){W.tBike=8+rnd(clock)*7;const d=rnd(clock*2)<.72?-1:1;W.haz.push({k:'bike',dir:d,x:d<0?camX+viewW+420:camX-420});beep(1500);setTimeout(()=>beep(1500),140);
-      if(!W.seen.bike){W.seen.bike=1;hint('Fatbike op de kade! Vlieg eroverheen, of ram hem op snelheid met de scootmobiel.',4.5);}}
-    if((W.tGull-=dt)<0){W.tGull=11+rnd(clock*3)*8;const d=rnd(clock*4)<.5?-1:1;W.haz.push({k:'gull',dir:d,x:d<0?camX+viewW+330:camX-330,alt:118+rnd(clock*5)*34});
-      if(!W.seen.gull){W.seen.gull=1;hint('Meeuw in aantocht! Die pikt je alleen als je vliegt, dus blijf even laag.',4.5);}}
+    if((W.tBike-=dt)<0){W.tBike=(8+rnd(clock)*7)*(ctrl==='std'?1:1.7);const d=rnd(clock*2)<.72?-1:1;W.haz.push({k:'bike',dir:d,x:d<0?camX+viewW+420+far:camX-420-far});beep(1500);setTimeout(()=>beep(1500),140);
+      if(!W.seen.bike&&ctrl!=='one'){W.seen.bike=1;hint('Fatbike op de kade! Vlieg eroverheen, of ram hem op snelheid met de scootmobiel.',4.5);}}
+    if((W.tGull-=dt)<0){W.tGull=(11+rnd(clock*3)*8)*(ctrl==='std'?1:1.7);const d=rnd(clock*4)<.5?-1:1;W.haz.push({k:'gull',dir:d,x:d<0?camX+viewW+330+far:camX-330-far,alt:118+rnd(clock*5)*34});
+      if(!W.seen.gull&&ctrl!=='one'){W.seen.gull=1;hint('Meeuw in aantocht! Die pikt je alleen als je vliegt, dus blijf even laag.',4.5);}}
   }
   for(const h of W.haz){
     if(h.out){h.x+=h.ovx*dt;h.oy+=h.ovy*dt;h.ovy+=600*dt;h.rot+=dt*9;continue;}
     h.x+=h.dir*(h.k==='bike'?300:230)*dt;
     const dx=Math.abs(h.x-P.x);
+    if(ctrl==='one'){if(dx<48&&!h.done){h.done=true;
+        if(!h.safe)hurt(h.k==='bike'?'Aangereden door een fatbike.':'Gepikt door een meeuw.');
+        else if(h.k==='bike'){h.out=true;h.ovx=-h.dir*260;h.ovy=-330;h.oy=0;h.rot=0;W.score+=300;shake=.3;beep(220);P.pose=.8;floats.push({x:h.x,y:GY-60,t:0,txt:'Fatbike gestuit! +300'});burst(h.x,GY-30,12,['#fff','#ffe27a'],220);updateHud();}
+        else{W.score+=100;P.pose=.8;floats.push({x:P.x,y:GY-P.alt-130,t:0,txt:'Ontweken! +100'});updateHud();}}
+      continue;}
     if(h.k==='bike'&&dx<44&&Math.abs(P.alt-groundAt(h.x))<40){
       if(P.mode==='scoot'&&Math.abs(P.vx)>240){h.out=true;h.ovx=Math.sign(P.vx)*260;h.ovy=-330;h.oy=0;h.rot=0;W.score+=300;shake=.3;beep(220);
         floats.push({x:h.x,y:GY-60,t:0,txt:'Fatbike gestuit! +300'});burst(h.x,GY-30,12,['#fff','#ffe27a'],220);updateHud();}
@@ -427,12 +522,15 @@ function hazards(dt){
 
 /* ---------- update ---------- */
 function update(dt){
-  clock+=dt;
+  clock+=dt;if(ctrl==='one')botTick();
   const rol=P.mode==='rol', max=rol?230:400, acc=rol?1000:520;
   const dir=(keys.right?1:0)-(keys.left?1:0);
   if(dir){P.vx=clamp(P.vx+dir*acc*(dir*P.vx<0?3:1)*dt,-max,max);P.f=dir;}
   else{const d=(rol?900:600)*dt;P.vx=Math.abs(P.vx)<d?0:P.vx-Math.sign(P.vx)*d;}
   // flying
+  const hov=ctrl==='easy'&&P.hover&&rol;
+  if(hov){if(P.energy<=0){P.hover=false;hint('De cape is leeg. Je landt vanzelf en laadt weer op.',3);}
+    else{P.energy=Math.max(0,P.energy-.16*dt);P.ground=false;P.va=P.alt<140?200:0;}}
   if(keys.up){
     if(!rol){if(P.ground)hint('De scootmobiel blijft aan de grond. Wissel naar de rolstoel om te vliegen.',2.2);}
     else if(P.energy>0){P.va=Math.min(P.va+1900*dt,220);P.energy=Math.max(0,P.energy-.5*dt);P.ground=false;}
@@ -440,7 +538,7 @@ function update(dt){
   // horizontal move with obstacles
   let nx=clamp(P.x+P.vx*dt,40,WORLD-40);
   if(groundAt(nx)>P.alt+14){
-    hint(rol?'Een trap. Houd Vlieg ingedrukt en zweef er met je cape op.':'Hier is alleen een trap. Vlieg er met de rolstoel op en leg een oprit neer.',2.6);
+    hint(rol?(ctrl==='easy'?'Een trap. Tik op Vlieg om omhoog te zweven, rijd erboven en tik nog eens om te landen.':'Een trap. Houd Vlieg ingedrukt en zweef er met je cape op.'):'Hier is alleen een trap. Vlieg er met de rolstoel op en leg een oprit neer.',2.6);
     nx=P.x;P.vx=0;
   }
   for(const b of W.blockers){
@@ -456,7 +554,7 @@ function update(dt){
   const g=groundAt(P.x);
   if(P.ground&&P.alt-g<26&&P.va<=0){P.alt=g;}
   else{
-    P.va-=900*dt;P.alt+=P.va*dt;
+    if(!(hov&&P.hover))P.va-=900*dt;P.alt+=P.va*dt;
     if(P.alt>150){P.alt=150;P.va=Math.min(P.va,0);}
     if(P.alt<=g){P.alt=g;P.va=0;P.ground=true;}else P.ground=false;
   }
@@ -479,7 +577,8 @@ function update(dt){
   for(const b of W.blockers)if(b.cleared)b.anim=Math.min(1,b.anim+dt*2.5);
   for(const p of W.plants)if(p.done)p.grow=Math.min(1,p.grow+dt*.8);
   // contextual prompts
-  if(hintT<=0&&P.ground){
+  if(ctrl==='easy'&&P.ground&&(W.plants.some(p=>!p.done&&Math.abs(p.x-P.x)<45)||W.plats.some(p=>!p.ramp&&P.x>=p.a-22&&P.x<=p.b+22&&P.alt>=p.H-2)))doAct();
+  if(ctrl==='std'&&hintT<=0&&P.ground){
     if(W.plants.some(p=>!p.done&&Math.abs(p.x-P.x)<55))hint('Leeg plantvak. Druk op Actie (E) om een boom te planten.',1.2);
     else if(W.plats.some(p=>!p.ramp&&P.x>=p.a-22&&P.x<=p.b+22&&P.alt>=p.H-2))hint('Druk op Actie (E) om de oprit uit de kist neer te leggen.',1.2);
   }
@@ -847,7 +946,8 @@ addEventListener('resize',resize);
 let last=0;
 function frame(ms){
   const t=ms/1000,dt=Math.min(.033,t-last||0);last=t;
-  if(state==='play')update(dt);
+  if(state==='play')update(dt*SPD[ctrl]);
+  if(ctrl==='easy')for(const b of padBtns){const k=b.dataset.k;b.classList.toggle('on',k==='up'?P.hover:!!keys[k]);}
   if(state==='outro'){oT+=dt;P.ground=false;P.f=1;P.vx=160;P.pose=0;P.alt+=(50+oT*300)*dt;P.x+=120*dt;P.wheel+=dt*4;
     if(oT>10&&$('win').hidden&&$('board').hidden){$('win').hidden=false;$('again').focus();}}
   fx(dt);
@@ -856,7 +956,8 @@ function frame(ms){
   if(state==='title')camX=(Math.sin(t*.13-1.57)*.5+.5)*Math.min(2300,Math.max(0,WORLD-viewW));
   render(t);if(state==='outro'&&oT>2)drawOutro(t);requestAnimationFrame(frame);
 }
-resetWorld();resize();drawPortrait();
+const padBtns=[...document.querySelectorAll('.pad button[data-k=left],.pad button[data-k=right],.pad button[data-k=up]')];
+resetWorld();setCtrl(ctrl);resize();drawPortrait();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(resize);
 requestAnimationFrame(frame);
 </script>

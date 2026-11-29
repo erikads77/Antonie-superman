@@ -22,6 +22,19 @@ Er zijn 20 taken: afval oprapen, bomen planten, deelscooters opruimen, katten re
 opritten leggen en pakketten bezorgen. Hoe meer er klaar is, hoe kleuriger Deventer wordt.
 Onderweg liggen 12 plakken Deventer koek die de cape opladen.
 
+## Bediening kiezen
+
+Op het titelscherm kies je uit drie bedieningen. De keuze wordt onthouden.
+
+- **Standaard**: knoppen ingedrukt houden, zoals in de tabel hierboven.
+- **Rustig**: elke tik is een schakelaar, je hoeft niets vast te houden en nooit twee knoppen tegelijk te gebruiken.
+  Eén tik op een pijl en SuperTony blijft rijden, nog een tik en hij stopt. Eén tik op Vlieg en hij zweeft omhoog en
+  blijft hangen. Tikken links of rechts in het beeld werkt ook. Planten en opritten leggen gaat vanzelf, de knoppen
+  zijn groot, het tempo ligt lager en je hebt vijf hartjes.
+- **Eén knop**: het hele spel met één tik of één toets (ook een externe schakelaar die als toets werkt). SuperTony
+  rijdt zelf; bij elke klus wacht hij op jouw sein, en met een tik op tijd ontwijk je een fatbike of meeuw.
+  Te vaak of te lang drukken kan geen kwaad.
+
 ## Punten en hartjes
 
 Elke klus levert 500 punten op, elke plak koek 150. Wie alles afmaakt krijgt een tijdbonus en 500 punten per
