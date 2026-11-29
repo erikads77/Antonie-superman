@@ -128,6 +128,7 @@ button:focus-visible{outline:3px solid var(--cape);outline-offset:2px}
       </div>
       <p class="sub" id="ctrlInfo"></p>
       <div class="bar cape" id="micBar" hidden style="width:min(100%,260px);flex:none"><i id="micLvl"></i></div>
+      <p class="sub" id="micDbg" hidden style="font-size:.7rem"></p>
     </div>
     <div class="overlay end" id="win" hidden>
       <h2>Vrede op aarde</h2>
@@ -416,7 +417,7 @@ const WORDS={right:['rechts','recht','verder','vooruit','rijden','rij'],left:['l
   fly:['vlieg','vliegen','omhoog','hoog','zweef','zweven'],land:['land','landen','omlaag','laag','zak','zakken','neer'],
   swap:['wissel','wisselen','ruil'],rol:['rolstoel'],scoot:['scootmobiel','scooter'],act:['actie','plant','planten']};
 const WMAP={};for(const k in WORDS)for(const w of WORDS[k])WMAP[w]=k;
-function showInfo(){$('ctrlInfo').textContent=voiceMsg||(sound?(an?'Microfoon aan. Maak een geluid: de balk hieronder moet bewegen. In het spel keert elk geluid SuperTony om; vliegen en wisselen doe je met de knoppen.':'Microfoon wordt aangezet. Geef toestemming als de browser erom vraagt.')
+function showInfo(){$('ctrlInfo').textContent=voiceMsg||(sound?(an?'Microfoon aan. Maak een geluid: de balk moet bewegen. In het spel: kort geluid ("ja!") keert om, lang geluid ("vlieeeg") is vliegen of landen. Wisselen doe je met de knop.':'Microfoon wordt aangezet. Geef toestemming als de browser erom vraagt.')
   :voice?(ctrl==='one'?'Spraak aan. Zeg "keer" om om te keren, en "vlieg", "land" of "wissel". Zeg "start" om te beginnen. Tikken blijft ook werken.'
   :'Spraak aan. Zeg: rechts, links, stop, vlieg, land, wissel. Zeg "start" om te beginnen. Tikken blijft ook werken.'):INFO[ctrl]);}
 function heard(t){const h=$('heard');h.textContent='Gehoord: '+t;h.hidden=false;clearTimeout(heard.t);heard.t=setTimeout(()=>{h.hidden=true;},1800);}
@@ -441,50 +442,76 @@ function onSpeech(e){
     seenWords[i]=Math.max(n,ws.length);
   }
 }
+const UA=navigator.userAgent, IOS=/iP(hone|ad|od)/.test(UA)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const IOS_OTHER=IOS&&!/Version\/[\d.]+.*Safari/.test(UA);        // op iPhone herkent alleen Safari woorden; Chrome en andere apps niet
+let dbg={sr:SR?'aanwezig':'niet aanwezig',mic:'niet gevraagd',lvl:0};
+function showDbg(){const d=$('micDbg');d.hidden=!(voice||voiceMsg);
+  d.textContent='Status · woorden: '+dbg.sr+' · microfoon: '+dbg.mic+' · audio: '+(micAC?micAC.state:'uit')+' · niveau: '+dbg.lvl.toFixed(3);}
 function listen(){
   if(!voice||sound)return;
   if(!SR)return startSound();
+  if(IOS_OTHER){dbg.sr='overgeslagen (iPhone, geen Safari)';return startSound();}
   try{if(rec){rec.onend=null;rec.abort();}}catch(e){}
   rec=new SR();rec.lang='nl-NL';rec.continuous=true;rec.interimResults=true;seenWords={};
-  rec.onresult=onSpeech;
-  rec.onerror=e=>{if(e.error==='no-speech'||e.error==='aborted')return;
+  rec.onresult=e=>{dbg.sr='hoort woorden';onSpeech(e);};
+  rec.onerror=e=>{if(e.error==='no-speech'||e.error==='aborted')return;dbg.sr='geweigerd ('+e.error+')';
     if(e.error==='audio-capture'){voiceMsg='Er is geen microfoon gevonden.';return setVoice(false,true);}
     try{rec.onend=null;rec.abort();}catch(e2){}rec=null;startSound();};        // woorden herkennen kan hier niet: luister naar geluid
   rec.onend=()=>{if(!voice)return;const n=performance.now();quickEnds=n-lastStart<1500?quickEnds+1:0;
-    if(quickEnds>4){voiceMsg='Spraakherkenning stopt steeds. Tikken werkt nog wel.';return setVoice(false,true);}
+    if(quickEnds>4){dbg.sr='stopt steeds';rec=null;return startSound();}
     setTimeout(listen,150);};
-  let alive=false;rec.onstart=rec.onaudiostart=()=>{alive=true;};const mine=rec;
-  setTimeout(()=>{if(voice&&!sound&&rec===mine&&!alive){try{rec.onend=null;rec.abort();}catch(e){}rec=null;startSound();}},2500);
-  lastStart=performance.now();try{rec.start();}catch(e){rec=null;return startSound();}
+  let alive=false;rec.onstart=rec.onaudiostart=()=>{alive=true;if(dbg.sr!=='hoort woorden')dbg.sr='luistert';};const mine=rec;
+  setTimeout(()=>{if(voice&&!sound&&rec===mine&&!alive){dbg.sr='geen reactie';try{rec.onend=null;rec.abort();}catch(e){}rec=null;startSound();}},2500);
+  lastStart=performance.now();try{rec.start();dbg.sr='gestart';}catch(e){dbg.sr='start mislukt ('+(e&&e.name)+')';rec=null;return startSound();}
 }
 function setVoice(on,keepMsg){
   voice=!!on;if(!keepMsg)voiceMsg='';
-  if(!voice){$('micBar').hidden=true;sound=false;an=null;if(mic){mic.getTracks().forEach(t=>t.stop());mic=null;}}
+  if(!voice){$('micBar').hidden=true;sound=false;an=null;if(mic){mic.getTracks().forEach(t=>t.stop());mic=null;}
+    if(micAC){try{micAC.close();}catch(e){}micAC=null;}}
+  else{dbg.sr=SR?'aanwezig':'niet aanwezig';dbg.mic='niet gevraagd';}
   $('voiceBtn').textContent=voice?'Spraak aan':'Spraak uit';$('voiceBtn').setAttribute('aria-checked',voice);
   if(voice){if(ctrl==='std')setCtrl('easy');quickEnds=0;listen();}
   else{try{if(rec){rec.onend=null;rec.abort();}}catch(e){}rec=null;$('heard').hidden=true;}
-  showInfo();
+  showInfo();showDbg();
 }
 /* ---------- geluid als sein: werkt waar de browser geen woorden herkent (o.a. Chrome op iPhone, Firefox) ---------- */
-let sound=false, mic=null, an=null, sbuf=null, floor=.02, lastSnd=0;
-function audioNow(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();}catch(e){}}
+let sound=false, mic=null, micAC=null, an=null, sbuf=null, floor=.02, lastSnd=0, sOn=false, sStart=0, sLong=false, qT=0;
+function audioNow(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();}catch(e){}
+  try{if(micAC&&micAC.state==='suspended')micAC.resume();}catch(e){}}
+addEventListener('pointerdown',audioNow,true);                       // iPhone: audio mag alleen starten vanuit een tik
 async function startSound(){
   voiceMsg='';sound=true;if(ctrl!=='one')setCtrl('one');showInfo();
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){voiceMsg='Deze browser geeft geen toegang tot de microfoon. Tikken werkt wel.';return setVoice(false,true);}
-  try{mic=await navigator.mediaDevices.getUserMedia({audio:true});}
-  catch(e){voiceMsg=e&&(e.name==='NotAllowedError'||e.name==='SecurityError')?'De microfoon is geweigerd. Op een iPhone: Instellingen, Apps, kies je browser (Chrome) en zet Microfoon aan. Herlaad daarna deze pagina en tik op Sta toe.'
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){dbg.mic='niet beschikbaar';voiceMsg='Deze browser geeft geen toegang tot de microfoon. Tikken werkt wel.';return setVoice(false,true);}
+  dbg.mic='gevraagd';showDbg();
+  try{mic=await navigator.mediaDevices.getUserMedia({audio:true});dbg.mic='toegestaan';}
+  catch(e){dbg.mic='geweigerd ('+(e&&e.name||'fout')+')';
+    voiceMsg=e&&(e.name==='NotAllowedError'||e.name==='SecurityError')?'De microfoon is geweigerd. Op een iPhone: Instellingen, Apps, kies je browser (Chrome) en zet Microfoon aan. Herlaad daarna deze pagina en tik op Sta toe.'
       :e&&e.name==='NotFoundError'?'Er is geen microfoon gevonden.':'De microfoon start niet ('+(e&&e.name||'onbekende fout')+'). Tikken werkt wel.';return setVoice(false,true);}
   if(!voice){mic.getTracks().forEach(t=>t.stop());mic=null;return;}
-  try{audioNow();an=ac.createAnalyser();an.fftSize=1024;ac.createMediaStreamSource(mic).connect(an);sbuf=new Float32Array(an.fftSize);floor=.02;$('micBar').hidden=false;showInfo();}
-  catch(e){voiceMsg='Geluid opvangen lukt niet in deze browser ('+(e&&e.name||'fout')+'). Tikken werkt wel.';setVoice(false,true);}
+  try{micAC=new (window.AudioContext||window.webkitAudioContext)();          // pas na toestemming aangemaakt: anders blijft de invoer op iPhone stil
+    an=micAC.createAnalyser();an.fftSize=1024;micAC.createMediaStreamSource(mic).connect(an);sbuf=new Uint8Array(an.fftSize);floor=.02;sOn=false;
+    if(micAC.state==='suspended')micAC.resume().catch(()=>{});$('micBar').hidden=false;showInfo();}
+  catch(e){dbg.mic='audio mislukt ('+(e&&e.name||'fout')+')';voiceMsg='Geluid opvangen lukt niet in deze browser ('+(e&&e.name||'fout')+'). Tikken werkt wel.';setVoice(false,true);}
 }
+// kort geluid ("ja!") keert om; een lang geluid ("vlieeeg") is de vliegknop
+function soundLevel(rms,t){
+  const th=Math.max(.03,floor*3);
+  if(rms>th){qT=0;
+    if(!sOn){sOn=true;sStart=t;sLong=false;}
+    else if(!sLong&&t-sStart>.6){sLong=true;if(state==='play'){heard('lang geluid: vlieg');lastTap=0;easyKey('up');}}
+  }else{floor+=(rms-floor)*.03;
+    if(sOn){if(!qT)qT=t;
+      if(t-qT>.14){sOn=false;if(!sLong&&state==='play'&&t-lastSnd>.3){lastSnd=t;heard('kort geluid: keer om');lastTap=0;press();}}}
+  }
+}
+let dbgT=0;
 function soundTick(t){
+  if((voice||voiceMsg)&&t-dbgT>.3){dbgT=t;showDbg();}
   if(!sound||!an)return;
-  if(ac&&ac.state==='suspended'){$('micLvl').style.width='0%';return;}
-  an.getFloatTimeDomainData(sbuf);let q=0;for(let i=0;i<sbuf.length;i++)q+=sbuf[i]*sbuf[i];const rms=Math.sqrt(q/sbuf.length), th=Math.max(.045,floor*3.5);
+  if(micAC.state!=='running'){$('micLvl').style.width='0%';return;}
+  an.getByteTimeDomainData(sbuf);let q=0;for(let i=0;i<sbuf.length;i++){const v=(sbuf[i]-128)/128;q+=v*v;}const rms=Math.sqrt(q/sbuf.length);dbg.lvl=rms;
   if(state==='title')$('micLvl').style.width=Math.min(100,rms/.2*100)+'%';
-  if(rms>th){if(state==='play'&&t-lastSnd>.6){lastSnd=t;heard('geluid');lastTap=0;press();}}
-  else floor+=(rms-floor)*.03;
+  soundLevel(rms,t);
 }
 if(SR||navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){$('voiceBtn').hidden=false;$('voiceBtn').addEventListener('click',()=>{audioNow();setVoice(!voice);});}
 const eggs=new Set();let dickens=new Date().getMonth()===11;
