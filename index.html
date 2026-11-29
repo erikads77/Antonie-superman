@@ -361,7 +361,7 @@ function secret(w){            // de getypte geheimen; met spraak aan werken ze 
   else if(w==='koek'&&state==='play'&&!W.rained){W.rained=true;egg('regen');hint('Koekregen! Het regent Deventer koek.',4);
     for(let i=0;i<18;i++)W.koek.push({x:clamp(camX+30+rnd(i+clock)*(viewW-60),60,WORLD-60),alt:230+rnd(i*5+clock)*260,got:false,bonus:true});}
 }
-const SAID={kowet:'kowet',koeweit:'kowet',kuwait:'kowet',koweit:'kowet',eagles:'kowet',adelaars:'kowet',dickens:'dickens',dikkens:'dickens',koek:'koek',koekregen:'koek',regenboog:'regenboog',regenboogcape:'regenboog'};
+const SAID={kowet:'kowet',koeweit:'kowet',kuwait:'kowet',koweit:'kowet',eagles:'kowet',adelaars:'kowet',ahead:'kowet',goahead:'kowet',dickens:'dickens',dikkens:'dickens',koek:'koek',koekregen:'koek',regenboog:'regenboog',regenboogcape:'regenboog'};
 const KONAMI='arrowup,arrowup,arrowdown,arrowdown,arrowleft,arrowright,arrowleft,arrowright,b,a';
 function rainbow(){capeMode=capeMode==='rainbow'?'':'rainbow';drawPortrait();if(egg('cape'))hint('Regenboogcape! Zo zien ze je vanaf de Worp ook aankomen.',4);bells([784,988,1175,1568]);}
 $('logo').addEventListener('click',()=>{const n=performance.now();taps=taps.filter(t=>n-t<2500);taps.push(n);if(taps.length>=5){taps=[];rainbow();}});
@@ -370,6 +370,7 @@ addEventListener('keydown',e=>{
   const kk=e.key.toLowerCase();seq.push(kk);seq=seq.slice(-10);if(seq.join(',')===KONAMI){seq=[];rainbow();}
   if(kk.length===1){typed=(typed+kk).slice(-8);
     for(const w of ['kowet','dickens','koek'])if(typed.endsWith(w))secret(w);
+    if(typed.endsWith('go ahead')||typed.endsWith('goahead'))secret('kowet');
   }
   if(state==='title'&&(e.key==='Enter'||e.key===' ')){e.preventDefault();return start();}
   if(state!=='play')return;
