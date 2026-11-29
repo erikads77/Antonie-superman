@@ -95,6 +95,11 @@ button:focus-visible{outline:3px solid var(--cape);outline-offset:2px}
 .vhelp dd{margin:0;color:var(--muted)}
 .vhelp .sub{font-size:.75rem}
 #title.voiceon #portrait,#title.voiceon .duo,#title.voiceon #tList,#title.voiceon #tRival{display:none}
+.kb{touch-action:manipulation;padding:4px 8px;min-height:32px;display:inline-flex;align-items:center;color:var(--paper)}
+.kbbox{position:absolute;z-index:4;left:50%;top:10px;transform:translateX(-50%);width:min(94%,360px);box-sizing:border-box;display:flex;gap:8px;align-items:center;
+  background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:14px;padding:8px 10px;font-weight:800;font-size:.85rem}
+.kbbox input{flex:1;min-width:0;font:inherit;font-size:16px;color:var(--ink);background:#fff;border:2px solid var(--line);border-radius:8px;padding:6px 8px}
+.kbbox button{touch-action:manipulation;padding:6px 10px;color:var(--paper)}
 .opt{padding:8px 16px;font-weight:800;min-height:44px}
 .opt[aria-checked="true"]{background:var(--cape);color:var(--ink);border-color:var(--paper)}
 @media (pointer:fine){.pad button{min-height:38px}}
@@ -110,10 +115,18 @@ button:focus-visible{outline:3px solid var(--cape);outline-offset:2px}
     <span class="chip ghost" id="mScore">0</span>
     <span class="chip ghost" id="mKoek">Koek 0 / 12</span>
     <span class="chip" id="mMode">Rolstoel</span>
+    <button class="kb" id="kbBtn" type="button" aria-label="Toetsenbord: typ een geheim woord" title="Typ een geheim woord">
+      <svg viewBox="0 0 28 18" width="28" height="18" aria-hidden="true"><rect x="1" y="1" width="26" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 6h2M9 6h2M13 6h2M17 6h2M21 6h2M5 9.5h2M9 9.5h2M13 9.5h2M17 9.5h2M21 9.5h2M8 13h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
   </div>
   <div class="stage" id="stage">
     <canvas id="game"></canvas>
     <div class="hint off" id="hint" role="status"></div>
+    <form class="kbbox" id="kbBox" hidden>
+      <label for="kbIn">Geheim woord</label>
+      <input id="kbIn" type="text" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" maxlength="20" placeholder="Typ hier">
+      <button type="button" id="kbClose">Sluit</button>
+    </form>
     <div class="loc" id="loc">Havenkwartier</div>
     <div class="loc heard" id="heard" hidden></div>
     <div class="overlay" id="title">
@@ -504,6 +517,23 @@ let dbgT=0;
 function soundTick(t){if((voice||voiceMsg)&&t-dbgT>.3){dbgT=t;showDbg();}}
 $('voiceBtn').hidden=false;$('voiceBtn').addEventListener('click',()=>setVoice(!voice));
 fiveTaps('logo',rainbow);fiveTaps('mCapeBox',()=>secret('kowet'));fiveTaps('mKoek',()=>secret('koek'));fiveTaps('mWorldBox',()=>secret('dickens'));
+/* ---------- toetsenbordknop: typ een geheim woord op een telefoon; het spel staat zolang stil ---------- */
+let paused=false;
+function typedSecret(v){
+  v=v.toLowerCase();
+  const w=/kowet|go ?ahead|eagles/.test(v)?'kowet':/dickens/.test(v)?'dickens':/regenboog/.test(v)?'regenboog':/koek/.test(v)?'koek':'';
+  if(!w)return false;
+  if(w==='regenboog'){if(capeMode!=='rainbow')rainbow();}
+  else if(w==='koek'&&(state!=='play'||W.rained)){hint(W.rained?'De koekregen is dit potje al gevallen.':'Dat werkt alleen tijdens het spel.',3);}
+  else secret(w);
+  return true;
+}
+function kbOpen(on){paused=on;$('kbBox').hidden=!on;if(on){keys.left=keys.right=keys.up=false;$('kbIn').value='';$('kbIn').focus();}else $('kbIn').blur();}
+$('kbBtn').addEventListener('click',()=>kbOpen($('kbBox').hidden));
+$('kbClose').addEventListener('click',()=>kbOpen(false));
+$('kbIn').addEventListener('input',()=>{if(typedSecret($('kbIn').value))kbOpen(false);});
+$('kbBox').addEventListener('submit',e=>{e.preventDefault();const v=$('kbIn').value.trim();kbOpen(false);if(v&&!typedSecret(v))hint('Het woord "'+v.slice(0,20)+'" doet niets. Probeer een ander.',3);});
+$('kbBox').addEventListener('pointerdown',e=>e.stopPropagation());
 const eggs=new Set();let dickens=new Date().getMonth()===11;
 function egg(n){if(eggs.has(n))return false;eggs.add(n);return true;}
 function bells(fs){fs.forEach((f,i)=>setTimeout(()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();[1,2.76].forEach((m,j)=>{const o=ac.createOscillator(),g=ac.createGain();
@@ -512,7 +542,8 @@ let ac;
 function beep(f){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();
   o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.08,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.18);
   o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.2);}catch(e){}}
-function start(){try{if(ac&&ac.state==='suspended')ac.resume();}catch(e){}
+function start(){paused=false;$('kbBox').hidden=true;
+  try{if(ac&&ac.state==='suspended')ac.resume();}catch(e){}
   resetWorld();state='play';$('loc').hidden=false;$('title').hidden=true;$('win').hidden=true;$('board').hidden=true;
   $('oneBtn').textContent='Tik om te rijden';
   hint(ctrl==='one'?'Tik om te gaan rijden. Elke volgende tik keert SuperTony om.':'Deventer heeft je nodig, SuperTony. Rol vanaf de Zwarte Silo naar de Welle en knap de kade op.',5);}
@@ -1012,7 +1043,7 @@ addEventListener('resize',resize);
 let last=0;
 function frame(ms){
   const t=ms/1000,dt=Math.min(.033,t-last||0);last=t;
-  if(state==='play')update(dt*SPD[ctrl]*(voice?.8:1));
+  if(state==='play'&&!paused)update(dt*SPD[ctrl]*(voice?.8:1));
   if(ctrl!=='std')for(const b of padBtns){const k=b.dataset.k;b.classList.toggle('on',k==='up'?P.hover:!!keys[k]);}
   if(state==='outro'){oT+=dt;P.ground=false;P.f=1;P.vx=160;P.pose=0;P.alt+=(50+oT*300)*dt;P.x+=120*dt;P.wheel+=dt*4;
     if(oT>10&&$('win').hidden&&$('board').hidden){$('win').hidden=false;$('again').focus();}}
