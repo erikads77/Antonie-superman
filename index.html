@@ -681,8 +681,9 @@ function update(dt){
     if(b.cleared||P.alt>44)continue;
     const d0=Math.abs(P.x-b.x), d1=Math.abs(nx-b.x);
     if(d1<58&&d1<d0){
-      if(!rol&&Math.abs(P.vx)>240){b.cleared=true;b.dir=Math.sign(P.vx);P.vx*=.55;shake=.3;score(b.x,GY-30,'Deelscooter netjes in het vak. De Welle is weer vrij.');}
-      else{nx=P.x;P.vx=0;hint(rol?'Deze deelscooter blokkeert de stoep. Ram hem weg met de scootmobiel, of vlieg eroverheen.':walk?'Daar is de rollator te licht voor. Ram de deelscooter weg met de scootmobiel.':'Neem een aanloop en ram de deelscooter op snelheid in het vak.',2.6);}
+      if(walk||!rol&&Math.abs(P.vx)>240){b.cleared=true;b.dir=b.x>=P.x?1:-1;P.vx*=.55;shake=.3;if(walk){P.swing=.45;P.f=b.dir;}
+        score(b.x,GY-30,walk?'Mep! De deelscooter vliegt netjes het vak in.':'Deelscooter netjes in het vak. De Welle is weer vrij.');}
+      else{nx=P.x;P.vx=0;hint(rol?'Deze deelscooter blokkeert de stoep. Ram hem weg met de scootmobiel of mep hem weg met de rollator. Eroverheen vliegen kan ook.':'Neem een aanloop en ram de deelscooter op snelheid in het vak.',2.6);}
     }
   }
   P.x=nx;P.wheel+=P.vx*dt/26;
