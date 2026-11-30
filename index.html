@@ -364,7 +364,7 @@ function score(x,y,msg){
   burst(x,y,16,['#ffe27a','#fff','#ff7a1a','#7fd66b'],240);floats.push({x,y:y-20,t:0,txt:W.done+' / '+W.total});
   hint(msg);updateHud();
   if(W.done>=W.total){setTimeout(()=>{if(state==='play'){state='outro';oT=0;P.mode='rol';P.carry=null;updateHud();keys.left=keys.right=keys.up=false;$('loc').hidden=true;$('hint').classList.add('off');
-    const s=Math.round(clock);W.tb=Math.max(0,240-s)*20;W.hb=W.lives*500;W.score+=W.tb+W.hb;W.haz=[];updateHud();
+    const s=Math.round(clock);W.tb=Math.max(0,240-s)*20;W.hb=Math.round(W.lives*1500/MAXL[ctrl]);W.score+=W.tb+W.hb;W.haz=[];updateHud();
     $('winText').textContent='Alle 20 klussen aan de Welle gedaan in '+Math.floor(s/60)+' min '+(s%60)+' s. SuperTony kijkt nu met zijn cavia vanaf de Pleiaden toe.';
     [523,659,784,1047,784,1047].forEach((f,i)=>setTimeout(()=>beep(f),i*130));
     }},1800);}
@@ -646,12 +646,15 @@ function hurt(msg){
   if(W.lives<=0){state='over';keys.left=keys.right=keys.up=false;$('hint').classList.add('off');setTimeout(()=>showBoard(false),1100);}
   else hint(msg+' Nog '+W.lives+(W.lives===1?' hartje.':' hartjes.'),3);
 }
+const BIKE_MAX=8;
+function bikePts(v){W.bikeN=(W.bikeN||0)+1;if(W.bikeN>BIKE_MAX){if(!W.seen.cap){W.seen.cap=1;hint('De fatbikers hebben hun lesje geleerd: ze leveren geen punten meer op. Maak de klussen af.',5);}return 0;}W.score+=v;return v;}
 function hazards(dt){
-  const far=ctrl==='std'?0:voice?650:300;
+  const far=ctrl==='std'?0:voice?650:300, rush=clock>240?.5:1;
+  if(clock>240&&!W.seen.rush&&W.done<W.total){W.seen.rush=1;hint('Het wordt druk op de kade en de tijdbonus is op. Maak de klussen af!',5);}
   if(W.done<W.total&&clock>8){
-    if((W.tBike-=dt)<0){const wk=P.mode==='rollator';W.tBike=(8+rnd(clock)*7)*(ctrl==='std'?1:1.7)*(wk?.6:1);const d=rnd(clock*2)<(wk?.5:.72)?-1:1;   // wie loopt, krijgt ze vaker en van twee kantenW.haz.push({k:'bike',dir:d,x:d<0?camX+viewW+420+far:camX-420-far});beep(1500);setTimeout(()=>beep(1500),140);
+    if((W.tBike-=dt)<0){const wk=P.mode==='rollator';W.tBike=(8+rnd(clock)*7)*(ctrl==='std'?1:1.7)*(wk?.6:1)*rush;const d=rnd(clock*2)<(wk?.5:.72)?-1:1;W.haz.push({k:'bike',dir:d,x:d<0?camX+viewW+420+far:camX-420-far});beep(1500);setTimeout(()=>beep(1500),140);
       if(!W.seen.bike){W.seen.bike=1;hint('Fatbike op de kade! Vlieg eroverheen, ram hem met de scootmobiel, of mep hem met de rollator de IJssel in.',5);}}
-    if((W.tGull-=dt)<0){W.tGull=(11+rnd(clock*3)*8)*(ctrl==='std'?1:1.7);const d=rnd(clock*4)<.5?-1:1;W.haz.push({k:'gull',dir:d,x:d<0?camX+viewW+330+far:camX-330-far,alt:118+rnd(clock*5)*34});
+    if((W.tGull-=dt)<0){W.tGull=(11+rnd(clock*3)*8)*(ctrl==='std'?1:1.7)*rush;const d=rnd(clock*4)<.5?-1:1;W.haz.push({k:'gull',dir:d,x:d<0?camX+viewW+330+far:camX-330-far,alt:118+rnd(clock*5)*60});
       if(!W.seen.gull){W.seen.gull=1;hint('Meeuw in aantocht! Die pikt je alleen als je vliegt, dus blijf even laag.',4.5);}}
   }
   for(const h of W.haz){
@@ -662,11 +665,11 @@ function hazards(dt){
     if(h.k==='bike'&&dx<44&&Math.abs(P.alt-groundAt(h.x))<40){
       if(P.mode==='rollator'&&P.ground&&(h.x-P.x)*P.f<0)hurt('Van achteren aangereden door een fatbike. Draai je om, dan kun je hem meppen.');
       else if(P.mode==='rollator'&&P.ground&&P.tired>0)hurt('Aangereden: je stond nog uit te hijgen van de vorige mep.');
-      else if(P.mode==='rollator'&&P.ground){const d=h.x>=P.x?1:-1;h.out=true;h.splash=true;h.ovx=d*150;h.ovy=-430;h.oy=0;h.rot=0;P.swing=.45;P.f=d;P.tired=6;W.score+=200;shake=.35;beep(180);setTimeout(()=>beep(260),70);
-        floats.push({x:h.x,y:GY-70,t:0,txt:'Mep! +200'});burst(h.x,GY-40,12,['#fff','#ffe27a'],240);updateHud();
-        if(!W.seen.bat){W.seen.bat=1;hint('Mep! Daarna moet je zes tellen uithijgen: dan kun je niet meppen. En kijk hem aan, van achteren rijdt hij je aan.',5.5);}}
-      else if(P.mode==='scoot'&&Math.abs(P.vx)>240){h.out=true;h.ovx=Math.sign(P.vx)*260;h.ovy=-330;h.oy=0;h.rot=0;W.score+=300;shake=.3;beep(220);
-        floats.push({x:h.x,y:GY-60,t:0,txt:'Fatbike gestuit! +300'});burst(h.x,GY-30,12,['#fff','#ffe27a'],220);updateHud();}
+      else if(P.mode==='rollator'&&P.ground){const d=h.x>=P.x?1:-1;h.out=true;h.splash=true;h.ovx=d*150;h.ovy=-430;h.oy=0;h.rot=0;P.swing=.45;P.f=d;P.tired=4;{const v=bikePts(200);floats.push({x:h.x,y:GY-70,t:0,txt:v?'Mep! +'+v:'Mep!'});}shake=.35;beep(180);setTimeout(()=>beep(260),70);
+        burst(h.x,GY-40,12,['#fff','#ffe27a'],240);updateHud();
+        if(!W.seen.bat){W.seen.bat=1;hint('Mep! Daarna moet je vier tellen uithijgen: dan kun je niet meppen. En kijk hem aan, van achteren rijdt hij je aan.',5.5);}}
+      else if(P.mode==='scoot'&&Math.abs(P.vx)>240){h.out=true;h.ovx=Math.sign(P.vx)*260;h.ovy=-330;h.oy=0;h.rot=0;shake=.3;beep(220);
+        {const v=bikePts(300);floats.push({x:h.x,y:GY-60,t:0,txt:v?'Fatbike gestuit! +'+v:'Fatbike gestuit!'});}burst(h.x,GY-30,12,['#fff','#ffe27a'],220);updateHud();}
       else hurt('Aangereden door een fatbike.');
     }
     if(h.k==='gull'&&!P.ground&&dx<38&&h.alt>P.alt+14&&h.alt<P.alt+128)hurt('Gepikt door een meeuw.');

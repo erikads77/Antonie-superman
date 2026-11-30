@@ -17,7 +17,7 @@ Open `index.html` in een browser. Er is geen installatie of build nodig.
 
 - **Rolstoel**: wendbaar en kan met de cape vliegen. Nodig voor trappen en katten in bomen.
 - **Scootmobiel**: snel. Ramt deelscooters van de stoep en vervoert pakketten in het mandje.
-- **Rollator**: traag en blijft aan de grond, maar mept een fatbike zo de IJssel in (200 punten). Dat lukt alleen als hij de fatbike aankijkt, en na elke mep hijgt hij zes tellen uit; in die tijd, of van achteren, kost een fatbike een hartje. Wie met de rollator loopt, krijgt fatbikes vaker en van beide kanten. Deelscooters mept hij het parkeervak in en een trap neemt hij met een radslag.
+- **Rollator**: traag en blijft aan de grond, maar mept een fatbike zo de IJssel in (200 punten). Dat lukt alleen als hij de fatbike aankijkt, en na elke mep hijgt hij vier tellen uit; in die tijd, of van achteren, kost een fatbike een hartje. Wie met de rollator loopt, krijgt fatbikes vaker en van beide kanten. Deelscooters mept hij het parkeervak in en een trap neemt hij met een radslag.
 
 Met Wissel ga je van rolstoel naar scootmobiel naar rollator en weer terug.
 
@@ -54,8 +54,9 @@ In andere browsers (Chrome op iPhone, Firefox) legt het spel uit dat spraak daar
 
 ## Punten en hartjes
 
-Elke klus levert 500 punten op, elke plak koek 150. Wie alles afmaakt krijgt een tijdbonus en 500 punten per
-overgebleven hartje. Je begint met drie hartjes: fatbikes op de kade en meeuwen in de lucht kosten er elk een.
+Elke klus levert 500 punten op, elke plak koek 150. Wie alles afmaakt krijgt een tijdbonus (20 punten per seconde
+onder de vier minuten) en een hartjesbonus van 1.500 punten bij volle hartjes, in elke bediening even veel.
+Alleen de eerste acht fatbikes leveren punten op, en na vier minuten wordt het drukker op de kade. Je begint met drie hartjes: fatbikes op de kade en meeuwen in de lucht kosten er elk een.
 Vlieg over een fatbike heen, ram hem op snelheid met de scootmobiel (300 punten) of mep hem met de rollator het water in (200 punten). Zonder hartjes is het spel voorbij.
 
 Na afloop vul je je naam in voor het scorebord. Dat wordt op het eigen apparaat bewaard. Een gezamenlijk scorebord voor alle spelers staat klaar in `server/`, maar moet nog worden uitgerold; zie `server/README.md`. Met het kruisje achter een score wis je die: eerste tik vraagt om bevestiging, tweede tik wist. Met "Daag iemand uit"

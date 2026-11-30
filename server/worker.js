@@ -4,7 +4,7 @@
 //   DELETE /scores?id=…     -> score wissen; vereist de header x-admin-key gelijk aan het geheim ADMIN_KEY
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET,POST,DELETE,OPTIONS', 'access-control-allow-headers': 'content-type,x-admin-key' };
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...CORS } });
-const MODES = ['std', 'easy', 'one'], MAX_SCORE = 60000, KEEP = 200;
+const MODES = ['std', 'easy', 'one'], MAX_SCORE = 25000, KEEP = 200;
 
 async function load(env) { try { const a = JSON.parse(await env.SCORES.get('top')); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
 const top = a => a.slice().sort((x, y) => y.s - x.s).slice(0, 50);
