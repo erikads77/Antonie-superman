@@ -11,6 +11,9 @@ onmogelijke waarden (boven 25.000 of niet positief).
 
 1. Zet `index.html` uit de hoofdmap en `scores.php` uit deze map samen in de webmap van het domein.
 2. Klaar: op een adres dat op `voorantonie.nl` eindigt gebruikt het spel vanzelf `scores.php` ernaast.
+   De versie op GitHub Pages (`erikads77.github.io`) gebruikt hetzelfde scorebord via `https://voorantonie.nl/scores.php`.
+
+`scores.php` werkt vanaf PHP 7.1 (de versie waar voorantonie.nl op draait).
 
 De scores komen in `scores-data.php`, dat het script zelf aanmaakt; de map moet dus schrijfbaar zijn voor PHP.
 Het bestand begint met een regel die PHP laat stoppen en is daardoor niet via het web te lezen.

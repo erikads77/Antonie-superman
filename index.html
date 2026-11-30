@@ -601,8 +601,8 @@ $('lvl2t').addEventListener('click',start2);$('lvl2b').addEventListener('click',
 
 /* ---------- scores ---------- */
 const LS='supertony.scores.v2', PUB='https://erikads77.github.io/Antonie-superman/';
-// Het gedeelde scorebord. Op voorantonie.nl staat scores.php naast het spel; elders blijft de lijst op het eigen apparaat.
-const SCORE_API=/(^|\.)voorantonie\.nl$/.test(location.hostname)?'scores.php':'';
+// Het gedeelde scorebord. Op voorantonie.nl staat scores.php naast het spel; de versie op GitHub Pages gebruikt datzelfde scorebord. Elders blijft de lijst op het eigen apparaat.
+const SCORE_API=/(^|\.)voorantonie\.nl$/.test(location.hostname)?'scores.php':location.hostname==='erikads77.github.io'?'https://voorantonie.nl/scores.php':'';
 let shared=null;         // de gezamenlijke lijst, zodra de server heeft geantwoord
 const fmt=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
 function loadScores(){try{const a=JSON.parse(localStorage.getItem(LS));return Array.isArray(a)?a:[];}catch(e){return [];}}

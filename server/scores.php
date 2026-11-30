@@ -20,7 +20,7 @@ const KEEP = 200;
 function out($data, $status = 200) { http_response_code($status); echo json_encode($data, JSON_UNESCAPED_UNICODE); exit; }
 // De beste 50 per level: elk level heeft zijn eigen lijst.
 function top($all) {
-    usort($all, fn($a, $b) => $b['s'] <=> $a['s']);
+    usort($all, function ($a, $b) { return $b['s'] <=> $a['s']; });
     $out = []; $n = [];
     foreach ($all as $r) { $l = $r['l'] ?? 1; $n[$l] = ($n[$l] ?? 0) + 1; if ($n[$l] <= 50) $out[] = $r; }
     return $out;
@@ -33,7 +33,7 @@ function change(callable $fn) {
     if (!$h) out(['error' => 'storage'], 500);
     flock($h, LOCK_EX);
     $all = $fn(parse(stream_get_contents($h)));
-    usort($all, fn($a, $b) => $b['s'] <=> $a['s']);
+    usort($all, function ($a, $b) { return $b['s'] <=> $a['s']; });
     $all = array_slice($all, 0, KEEP * 2);
     ftruncate($h, 0); rewind($h);
     fwrite($h, GUARD . json_encode($all, JSON_UNESCAPED_UNICODE));
@@ -57,7 +57,7 @@ if ($method === 'POST') {
         $key = is_file(KEYFILE) ? (string) include KEYFILE : '';
         if ($key === '' || !hash_equals($key, (string) ($b['key'] ?? ''))) out(['error' => 'forbidden'], 403);
         $id = (string) $b['del'];
-        out(['scores' => top(change(fn($all) => array_values(array_filter($all, fn($r) => $r['id'] !== $id))))]);
+        out(['scores' => top(change(function ($all) use ($id) { return array_values(array_filter($all, function ($r) use ($id) { return $r['id'] !== $id; })); }))]);
     }
 
     $n = trim(preg_replace('/[\x00-\x1f<>]/u', '', (string) ($b['n'] ?? '')) ?? '');
