@@ -7,7 +7,8 @@ const json = (data, status = 200) => new Response(JSON.stringify(data), { status
 const MODES = ['std', 'easy', 'one'], MAX_SCORE = 25000, KEEP = 200;
 
 async function load(env) { try { const a = JSON.parse(await env.SCORES.get('top')); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
-const top = a => a.slice().sort((x, y) => y.s - x.s).slice(0, 50);
+// De beste 50 per level: elk level heeft zijn eigen lijst.
+const top = a => { const n = {}; return a.slice().sort((x, y) => y.s - x.s).filter(r => (n[r.l || 1] = (n[r.l || 1] || 0) + 1) <= 50); };
 
 export default {
   async fetch(req, env) {
@@ -25,9 +26,9 @@ export default {
       const m = MODES.includes(b.m) ? b.m : 'std';
       const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
       const all = await load(env);
-      all.push({ id, n, s, m, t: Date.now() });
+      all.push({ id, n, s, m, l: Number(b.l) === 2 ? 2 : 1, t: Date.now() });
       all.sort((x, y) => y.s - x.s);
-      await env.SCORES.put('top', JSON.stringify(all.slice(0, KEEP)));
+      await env.SCORES.put('top', JSON.stringify(all.slice(0, KEEP * 2)));
       return json({ id, scores: top(all) });
     }
 

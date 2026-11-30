@@ -112,7 +112,7 @@ button:focus-visible{outline:3px solid var(--cape);outline-offset:2px}
 <div class="app">
   <div class="hud">
     <h1 id="logo">SuperTony</h1>
-    <div class="meter" id="mWorldBox"><span>Wereld</span><div class="bar"><i id="mWorld"></i></div><span id="mCount">0 / 20</span></div>
+    <div class="meter" id="mWorldBox"><span id="mWorldLbl">Wereld</span><div class="bar"><i id="mWorld"></i></div><span id="mCount">0 / 20</span></div>
     <div class="meter small" id="mCapeBox"><span>Cape</span><div class="bar cape"><i id="mCape"></i></div></div>
     <span class="chip ghost" id="mLives" aria-label="Hartjes">♥♥♥</span>
     <span class="chip ghost" id="mScore">0</span>
@@ -143,7 +143,7 @@ button:focus-visible{outline:3px solid var(--cape);outline-offset:2px}
       </div>
       <p class="sub" id="tRival" hidden></p>
       <ol class="scores" id="tList"></ol>
-      <button class="go" id="start">Start</button>
+      <div class="row"><button class="go" id="start">Start</button><button class="go alt small" id="lvl2t" type="button">Level 2: Zombienacht</button></div>
       <div class="row" id="ctrlRow" role="radiogroup" aria-label="Bediening">
         <button class="opt" data-c="std" role="radio">Standaard</button>
         <button class="opt" data-c="easy" role="radio">Rustig</button>
@@ -159,7 +159,7 @@ button:focus-visible{outline:3px solid var(--cape);outline-offset:2px}
       <p class="sub" id="micDbg" hidden style="font-size:.7rem"></p>
     </div>
     <div class="overlay end" id="win" hidden>
-      <h2>Vrede op aarde</h2>
+      <h2 id="winTitle">Vrede op aarde</h2>
       <p id="winText"></p>
       <button class="go" id="again">Naar de scores</button>
     </div>
@@ -169,6 +169,7 @@ button:focus-visible{outline:3px solid var(--cape);outline-offset:2px}
       <p class="sub" id="bDetail"></p>
       <form class="row" id="bForm"><label for="bName">Naam</label><input id="bName" maxlength="12" autocomplete="off" placeholder="Je naam"><button class="go small" type="submit">Opslaan</button></form>
       <ol class="scores" id="bList"></ol>
+      <button class="go alt" id="lvl2b" type="button" hidden>Verder naar level 2: Zombienacht</button>
       <div class="row"><button class="go" id="replay" type="button">Nog een keer</button><button class="go alt" id="share" type="button">Daag iemand uit</button></div>
       <p class="sub" id="bShare" hidden></p>
     </div>
@@ -328,7 +329,7 @@ function capeFill(c,t){
 }
 /* ---------- world ---------- */
 let W, P, state='title', hintT=0, clock=0, pShown=0, viewW=640, camX=0, sparks=[], floats=[], splashes=[], shake=0, fwT=0, dustT=0, oT=0;
-function resetWorld(){
+function resetWorld(lvl){
   W={
     plats:[{a:2100,b:2500,H:60,ramp:false,name:'het terras aan de Welle'},{a:4050,b:4400,H:60,ramp:false,name:'de steiger van het pontje'}],
     koek:[[620,30],[1000,100],[1050,125],[1100,100],[1900,30],[2300,170],[2600,100],[3000,30],[3150,115],[3500,30],[4225,170],[4700,115]].map(([x,alt])=>({x,alt,got:false})),
@@ -339,9 +340,15 @@ function resetWorld(){
     packs:[{x:1700,tx:2940,st:0,who:'mevrouw De Wit',what:'De doos Deventer koek',col:'#c8362e'},{x:3800,tx:4860,st:0,who:'meneer Jansen',what:'De stapel boeken van de boekenmarkt',col:'#3d6fa8'}],
     koekN:0,
     haz:[],tBike:11,tGull:16,lives:MAXL[ctrl],score:0,cavia:false,bell:false,rained:false,seen:{},
-    done:0,total:20
+    done:0,total:20,level:1
   };
   P={x:300,alt:0,vx:0,va:0,mode:'rol',f:1,energy:1,wheel:0,pose:0,ground:true,carry:null,puff:0,inv:0,hover:false,cart:null,spin:0};
+  if(lvl===2){                                  // de Zombienacht: geen klussen, opritten liggen er al, de cavia is mee
+    Object.assign(W,{level:2,koek:[],litter:[],plants:[],blockers:[],cats:[],packs:[],total:1,done:0,noHaz:true,cavia:true,bell:true,
+      zom:[],proj:[],queue:[],wave:0,waveN:1,rest:0,spawnT:1.5,kills:0,combo:0,comboT:0,boss:null,pT:0,prog:0,zid:0});
+    for(const q of W.plats)q.ramp=true;
+    P.x=2900;P.alt=150;P.ground=false;
+  }
   clock=0;pShown=0;sparks=[];floats=[];splashes=[];shake=0;updateHud();
 }
 function groundAt(x){
@@ -363,7 +370,7 @@ function score(x,y,msg){
   W.done++;W.score+=500;P.pose=1.1;beep(660+W.done*22);setTimeout(()=>beep(880+W.done*22),90);
   burst(x,y,16,['#ffe27a','#fff','#ff7a1a','#7fd66b'],240);floats.push({x,y:y-20,t:0,txt:W.done+' / '+W.total});
   hint(msg);updateHud();
-  if(W.done>=W.total){setTimeout(()=>{if(state==='play'){state='outro';oT=0;P.mode='rol';P.carry=null;updateHud();keys.left=keys.right=keys.up=false;$('loc').hidden=true;$('hint').classList.add('off');
+  if(W.done>=W.total){setTimeout(()=>{if(state==='play'){state='outro';oT=0;$('winTitle').textContent='Vrede op aarde';P.mode='rol';P.carry=null;updateHud();keys.left=keys.right=keys.up=false;$('loc').hidden=true;$('hint').classList.add('off');
     const s=Math.round(clock);W.tb=Math.max(0,240-s)*20;W.hb=Math.round(W.lives*1500/MAXL[ctrl]);W.score+=W.tb+W.hb;W.haz=[];updateHud();
     $('winText').textContent='Alle 20 klussen aan de Welle gedaan in '+Math.floor(s/60)+' min '+(s%60)+' s. SuperTony kijkt nu met zijn cavia vanaf de Pleiaden toe.';
     [523,659,784,1047,784,1047].forEach((f,i)=>setTimeout(()=>beep(f),i*130));
@@ -375,7 +382,10 @@ function updateHud(){
   $('mKoek').textContent='Koek '+W.koekN+' / '+KOEK;
   $('mLives').textContent='♥'.repeat(Math.max(0,W.lives))+'♡'.repeat(Math.max(0,MAXL[ctrl]-W.lives));
   $('mScore').textContent=fmt(W.score)+(rival?' / '+fmt(rival.s):'');
-  $('mWorld').style.width=(W.done/W.total*100)+'%';$('mCount').textContent=W.done+' / '+W.total;
+  $('mWorldLbl').textContent=W.level===2?'Nacht':'Wereld';
+  if(W.level===2){$('mKoek').textContent='Zombies '+W.kills;$('mWorld').style.width=(W.prog*100)+'%';
+    $('mCount').textContent=W.boss&&!W.boss.dead?'Koekhapper '+'♥'.repeat(Math.max(0,W.boss.hp)):'Golf '+Math.max(1,W.wave)+' / '+WAVES.length;}
+  else{$('mWorld').style.width=(W.done/W.total*100)+'%';$('mCount').textContent=W.done+' / '+W.total;}
   $('mCape').style.width=(P.energy*100)+'%';$('mMode').textContent=MNAME[P.mode];
 }
 
@@ -419,6 +429,7 @@ addEventListener('keydown',e=>{
     for(const w of ['kowet','dickens','koek'])if(typed.endsWith(w))secret(w);
     if(typed.endsWith('go ahead')||typed.endsWith('goahead'))secret('kowet');
   }
+  if(state==='intro2'){iT=Math.max(iT,6.6);return;}
   if(state==='title'&&(e.key==='Enter'||e.key===' ')){e.preventDefault();return start();}
   if(state!=='play')return;
   if(ctrl==='one'){if(e.metaKey||e.ctrlKey||e.key==='Tab')return;                      // omhoog/W vliegt, X wisselt, elke andere toets keert om
@@ -462,6 +473,7 @@ function press(){
 }
 $('oneBtn').addEventListener('pointerdown',e=>{e.preventDefault();press();});
 stage.addEventListener('pointerdown',e=>{
+  if(state==='intro2'){iT=Math.max(iT,6.6);return;}
   if(state!=='play'||ctrl==='std')return;
   if(ctrl==='one')return press();
   const r=stage.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width;      // rustig: tik links of rechts in beeld om te rijden, midden om te stoppen
@@ -580,7 +592,12 @@ function start(){paused=false;$('kbBox').hidden=true;
   resetWorld();state='play';$('loc').hidden=false;$('title').hidden=true;$('win').hidden=true;$('board').hidden=true;
   $('oneBtn').textContent='Tik om te rijden';
   hint(ctrl==='one'?'Tik om te gaan rijden. Elke volgende tik keert SuperTony om.':'Deventer heeft je nodig, SuperTony. Rol vanaf de Zwarte Silo naar de Welle en knap de kade op.',5);}
-$('start').addEventListener('click',start);$('again').addEventListener('click',()=>showBoard(true));$('replay').addEventListener('click',start);
+function start2(){paused=false;$('kbBox').hidden=true;
+  try{if(ac&&ac.state==='suspended')ac.resume();}catch(e){}
+  resetWorld(2);state='intro2';iT=0;keys.left=keys.right=keys.up=false;$('loc').hidden=true;$('title').hidden=true;$('win').hidden=true;$('board').hidden=true;
+  $('oneBtn').textContent='Tik om te rijden';bells([330,311,294,277]);}
+$('start').addEventListener('click',start);$('again').addEventListener('click',()=>showBoard(true));$('replay').addEventListener('click',()=>W.level===2?start2():start());
+$('lvl2t').addEventListener('click',start2);$('lvl2b').addEventListener('click',start2);
 
 /* ---------- scores ---------- */
 const LS='supertony.scores.v2', PUB='https://erikads77.github.io/Antonie-superman/';
@@ -592,7 +609,8 @@ function loadScores(){try{const a=JSON.parse(localStorage.getItem(LS));return Ar
 function saveScores(a){try{localStorage.setItem(LS,JSON.stringify(a.sort((x,y)=>y.s-x.s).slice(0,10)));}catch(e){}}
 function listScores(el,n,mark){
   el._n=n;el._mark=mark;
-  const a=(shared||loadScores()).slice().sort((x,y)=>y.s-x.s).slice(0,n);el.textContent='';
+  const lv=el.id==='bList'?W.level:1;                    // elk level heeft zijn eigen lijst
+  const a=(shared||loadScores()).filter(r=>(r.l||1)===lv).sort((x,y)=>y.s-x.s).slice(0,n);el.textContent='';
   for(const r of a){const li=document.createElement('li'),b=document.createElement('b');
     li.textContent=String(r.n)+(r.c?' (uitdager)':r.m==='easy'?' (rustig)':r.m==='one'?' (één knop)':'');b.textContent=fmt(r.s);li.appendChild(b);
     if(!shared){const x=document.createElement('button');x.type='button';x.className='del';x.textContent='×';x.setAttribute('aria-label','Wis de score van '+r.n);       // eerste tik vraagt, tweede tik wist
@@ -618,15 +636,17 @@ try{const m=location.hash.match(/^#u=(.+)$/);if(m){const o=JSON.parse(decodeURIC
     $('tRival').textContent=rival.n+' daagt je uit: versla '+fmt(rival.s)+' punten.';$('tRival').hidden=false;}}}catch(e){}
 function showBoard(win){
   $('win').hidden=true;$('board').hidden=false;$('bShare').hidden=true;$('bForm').hidden=false;
-  $('bTitle').textContent=win?'Deventer straalt!':'Uitgeteld!';$('bScore').textContent=fmt(W.score)+' punten';
-  $('bDetail').textContent=(win?'Tijdbonus '+fmt(W.tb)+' · hartjes '+fmt(W.hb):W.done+' van de 20 klussen gedaan')+' · koek '+W.koekN+'/'+KOEK+' · geheimen '+eggs.size+'/6'
+  $('bTitle').textContent=W.level===2?(win?'Zombienacht overleefd!':'Uitgeteld!'):win?'Deventer straalt!':'Uitgeteld!';$('bScore').textContent=fmt(W.score)+' punten';
+  $('lvl2b').hidden=!(win&&W.level===1);
+  $('bDetail').textContent=W.level===2?(win?'Tijdbonus '+fmt(W.tb)+' · hartjes '+fmt(W.hb):'Gestrand in golf '+Math.max(1,W.wave)+' van '+WAVES.length)+' · zombies verslagen: '+W.kills
+    :(win?'Tijdbonus '+fmt(W.tb)+' · hartjes '+fmt(W.hb):W.done+' van de 20 klussen gedaan')+' · koek '+W.koekN+'/'+KOEK+' · geheimen '+eggs.size+'/6'
     +(rival?(W.score>rival.s?' · '+rival.n+' verslagen!':' · '+rival.n+' staat nog voor'):'');
   $('bName').value=myName;listScores($('bList'),8);api('GET').then(d=>{if(d&&!W.saved)listScores($('bList'),8);});W.saved=false;setTimeout(()=>$('bName').focus(),50);
 }
 $('bForm').addEventListener('submit',e=>{e.preventDefault();if(W.saved)return;W.saved=true;
   myName=$('bName').value.trim().slice(0,12)||'Anoniem';try{localStorage.setItem('supertony.name',myName);}catch(e2){}
-  const id=Date.now(),a=loadScores();a.push({n:myName,s:W.score,id,m:ctrl});saveScores(a);$('bForm').hidden=true;listScores($('bList'),8,id);listScores($('tList'),5);
-  api('POST',{n:myName,s:W.score,m:ctrl}).then(d=>{if(d){listScores($('bList'),8,d.id);listScores($('tList'),5);}});});
+  const id=Date.now(),a=loadScores();a.push({n:myName,s:W.score,id,m:ctrl,l:W.level});saveScores(a);$('bForm').hidden=true;listScores($('bList'),8,id);listScores($('tList'),5);
+  api('POST',{n:myName,s:W.score,m:ctrl,l:W.level}).then(d=>{if(d){listScores($('bList'),8,d.id);listScores($('tList'),5);}});});
 $('share').addEventListener('click',async()=>{
   const n=($('bName').value.trim()||myName||'Iemand').slice(0,12),base=/github\.io$/.test(location.hostname)?location.origin+location.pathname:PUB;
   const url=base+'#u='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify({n,s:W.score})))));
@@ -649,10 +669,121 @@ function hurt(msg){
 }
 const BIKE_MAX=8;
 function bikePts(v){W.bikeN=(W.bikeN||0)+1;if(W.bikeN>BIKE_MAX){if(!W.seen.cap){W.seen.cap=1;hint('De fatbikers hebben hun lesje geleerd: ze leveren geen punten meer op. Maak de klussen af.',5);}return 0;}W.score+=v;return v;}
+/* ---------- level 2: de Zombienacht ---------- */
+// Na de vrede op aarde ruikt een leger zombies de Deventer koek. Ze roepen geen "hersens" maar "koeeek".
+// Drie soorten dwingen tot wisselen: de dikke zombie kun je niet rammen, de paraplu-zombie niet van boven raken,
+// en die met een hoge hoed moet je twee keer raken.
+const WAVES=[{n:5,hat:0,fat:0,umb:0,bike:0,gull:0,tip:''},
+  {n:8,hat:3,fat:0,umb:0,bike:0,gull:0,tip:'Zombies met hoge hoed moet je twee keer raken.'},
+  {n:9,hat:2,fat:3,umb:0,bike:2,gull:0,tip:'Dikke zombies zijn te zwaar om te rammen: plof erbovenop of mep ze met de rollator.'},
+  {n:10,hat:2,fat:2,umb:3,bike:1,gull:2,tip:'Zombies met een paraplu kun je niet van boven raken: ram of mep ze. En kijk uit voor zombiemeeuwen.'},
+  {n:13,hat:3,fat:3,umb:3,bike:3,gull:2,tip:'Ze komen nu met alles tegelijk.'},
+  {n:7,hat:2,fat:1,umb:1,bike:0,gull:1,boss:true,tip:'Daar is de Koekhapper, de reuzenbakker. Raak hem acht keer en ontwijk zijn oudbakken koek.'}];
+let iT=0,eT=0;
+function nextWave(){
+  W.wave++;const w=WAVES[W.wave-1],q=[];
+  for(let i=0;i<w.n;i++)q.push(i<w.hat?'h':i<w.hat+w.fat?'f':i<w.hat+w.fat+w.umb?'u':'z');for(let i=0;i<w.bike;i++)q.push('b');for(let i=0;i<w.gull;i++)q.push('g');
+  for(let i=q.length-1;i>0;i--){const j=Math.floor(rnd(i*7.3+W.wave*31)*(i+1));[q[i],q[j]]=[q[j],q[i]];}
+  if(w.boss)q.splice(2,0,'B');
+  W.queue=q;W.waveN=q.length;W.spawnT=1.4;W.pT=(W.wave-1)/WAVES.length*.42;
+  if(W.wave>1){hint('Golf '+W.wave+' van '+WAVES.length+'. '+w.tip,5);bells([392,330]);}
+  updateHud();
+}
+function zhit(z,how){
+  z.hp--;shake=Math.max(shake,.18);burst(z.x,GY-groundAt(z.x)-50,8,['#9fe07a','#5a8f3a','#fff'],200);
+  const d=z.x>=P.x?1:-1;
+  if(z.hp>0){z.hat=false;z.stun=.7;z.kb=d*95;sparks.push({x:z.x,y:GY-groundAt(z.x)-100,vx:d*120,vy:-260,t:0,life:1,col:'#15171a',r:7});
+    floats.push({x:z.x,y:GY-groundAt(z.x)-110,t:0,txt:'Hoed af!'});beep(300);return;}
+  W.kills++;W.combo=W.comboT>0?Math.min(3,W.combo+1):1;W.comboT=2.4;
+  const pts=(z.tough?150:100)*W.combo;W.score+=pts;floats.push({x:z.x,y:GY-groundAt(z.x)-100,t:0,txt:'+'+pts+(W.combo>1?'  ×'+W.combo:'')});
+  if(how==='stomp'){z.st='squash';z.t=0;}
+  else{z.st='out';z.oy=0;z.rot=0;if(how==='mep'){z.ovx=d*130;z.ovy=-420;z.splash=true;}else{z.ovx=d*300;z.ovy=-330;}}
+  beep(200+W.combo*60);updateHud();
+}
+function bhit(){
+  const b=W.boss;b.hp--;b.inv=1.4;shake=.45;const d=P.x>=b.x?1:-1;P.vx=d*320;P.va=230;P.ground=false;P.hover=false;P.inv=Math.max(P.inv,.9);
+  burst(b.x,GY-groundAt(b.x)-90,16,['#9fe07a','#fff','#ffe27a'],280);beep(160);setTimeout(()=>beep(120),90);
+  if(b.hp>0)floats.push({x:b.x,y:GY-groundAt(b.x)-170,t:0,txt:'Raak! Nog '+b.hp});
+  else{b.dead=.01;W.score+=3000;W.kills++;floats.push({x:b.x,y:GY-groundAt(b.x)-170,t:0,txt:'De Koekhapper valt! +3000'});W.proj=[];
+    for(const z of W.zom)if(z.st==='walk'){z.st='squash';z.t=0;burst(z.x,GY-groundAt(z.x)-50,8,['#9fe07a','#fff'],180);}W.queue=[];}
+  updateHud();
+}
+function win2(){
+  state='win2';eT=0;W.done=1;W.pT=1;keys.left=keys.right=keys.up=false;P.hover=false;P.vx=0;P.va=0;P.alt=groundAt(P.x);P.ground=true;P.mode='rol';
+  const sec=Math.round(clock);W.tb=Math.max(0,300-sec)*10;W.hb=Math.round(Math.min(W.lives,MAXL[ctrl])*1500/MAXL[ctrl]);W.score+=W.tb+W.hb;W.haz=[];updateHud();
+  $('hint').classList.add('off');$('winTitle').textContent='Deventer is gered';
+  $('winText').textContent='De zon komt op boven de Welle. '+W.kills+' zombies verslagen in '+Math.floor(sec/60)+' min '+(sec%60)+' s, en de Koekhapper ligt in de IJssel.';
+  bells([523,659,784,1047,784,1047,1319]);
+}
+function zombieTick(dt){
+  if(!W.wave)nextWave();
+  if((W.comboT-=dt)<=0)W.combo=0;
+  const walkers=W.zom.filter(z=>z.st==='walk').length, rol=P.mode==='rol';
+  if(W.queue.length&&(W.spawnT-=dt)<0&&walkers<7){
+    const k=W.queue.shift(),side=rnd(clock*3+W.zid)<.5?-1:1;W.spawnT=1.0+rnd(clock)*1.3;
+    if(k==='b'){W.haz.push({k:'bike',dir:-side,x:side>0?camX+viewW+420:camX-420,zom:true});beep(1500);setTimeout(()=>beep(1500),140);}
+    else if(k==='g')W.haz.push({k:'gull',dir:-side,x:side>0?camX+viewW+330:camX-330,alt:118+rnd(clock*5)*60,zom:true});
+    else if(k==='B')W.boss={x:clamp(side>0?camX+viewW+90:camX-90,160,WORLD-160),hp:8,inv:0,throwT:2.5,dead:0,dir:-side};
+    else W.zom.push({x:clamp(side>0?camX+viewW+50:camX-50,60,WORLD-60),hp:k==='h'?2:1,hat:k==='h',type:k,tough:k!=='z',sp:(k==='f'?26:36)+rnd(clock*7+W.zid)*34,id:++W.zid,st:'walk',t:0,stun:0,dir:-side});
+  }
+  for(const z of W.zom){z.t+=dt;
+    if(z.st==='out'){z.x+=z.ovx*dt;z.oy+=z.ovy*dt;z.ovy+=700*dt;z.rot+=dt*8;if(z.splash&&!z.wet&&z.ovy>0&&z.oy>44){z.wet=true;splashes.push({x:z.x,t:0});beep(95);}continue;}
+    if(z.st!=='walk')continue;
+    if(z.stun>0){z.stun-=dt;z.x=clamp(z.x+z.kb*dt,50,WORLD-50);continue;}
+    z.dir=P.x>z.x?1:-1;z.x=clamp(z.x+z.dir*z.sp*dt,50,WORLD-50);
+    const rel=P.alt-groundAt(z.x);
+    if(Math.abs(P.x-z.x)<36&&state==='play'){
+      if(!P.ground&&P.va<-30&&rel>28&&rel<(z.type==='u'?112:92)){P.va=z.type==='u'?300:250;P.energy=Math.min(1,P.energy+.25);            // plof: van boven erop
+        if(z.type==='u'){beep(520);floats.push({x:z.x,y:GY-groundAt(z.x)-130,t:0,txt:'Boing!'});if(!W.seen.umb){W.seen.umb=1;hint('Die paraplu veert. Ram hem met de scootmobiel of mep hem met de rollator.',4.5);}}
+        else zhit(z,'stomp');}
+      else if(rel<30&&P.inv<=0&&!P.cart){
+        if(P.mode==='scoot'&&Math.abs(P.vx)>240){
+          if(z.type==='f'){P.vx=-Math.sign(P.vx)*230;P.inv=.7;shake=.3;beep(150);floats.push({x:z.x,y:GY-groundAt(z.x)-110,t:0,txt:'Te zwaar!'});
+            if(!W.seen.fat){W.seen.fat=1;hint('Die is te zwaar om te rammen. Plof erbovenop met de rolstoel of mep hem met de rollator.',4.5);}}
+          else zhit(z,'ram');}
+        else if(P.mode==='rollator'&&P.ground&&(z.x-P.x)*P.f>=0&&P.tired<=0){P.swing=.45;P.tired=1.2;                    // één zwaai raakt alles wat vlak voor hem staat
+          for(const o of W.zom)if(o.st==='walk'&&(o.x-P.x)*P.f>=0&&Math.abs(o.x-P.x)<74)zhit(o,'mep');}
+        else hurt('Gebeten door een zombie.');
+      }
+    }
+  }
+  W.zom=W.zom.filter(z=>z.st==='walk'||(z.st==='out'?z.oy<(z.splash?70:220):z.t<.45));
+  const b=W.boss;
+  if(b&&b.dead>0){b.dead+=dt;if(!b.wet&&b.dead>1.15){b.wet=true;shake=.6;for(const o of [-40,0,40])splashes.push({x:b.x+o,t:0});beep(80);setTimeout(()=>beep(60),120);}}
+  else if(b&&state==='play'){
+    b.inv=Math.max(0,b.inv-dt);b.dir=P.x>b.x?1:-1;if(b.inv<=0)b.x=clamp(b.x+b.dir*26*dt,120,WORLD-120);
+    if((b.throwT-=dt)<0&&Math.abs(P.x-b.x)<viewW){b.throwT=2.3;const tt=1.3;W.proj.push({x:b.x+b.dir*30,alt:groundAt(b.x)+150,vx:(P.x+P.vx*.5-b.x-b.dir*30)/tt,va:(260*tt*tt-150)/tt,r:0});beep(420);}
+    const rel=P.alt-groundAt(b.x);
+    if(Math.abs(P.x-b.x)<58&&b.inv<=0){
+      if(!P.ground&&P.va<-30&&rel>70&&rel<158)bhit();
+      else if(rel<70&&P.inv<=0&&!P.cart){
+        if(P.mode==='scoot'&&Math.abs(P.vx)>240)bhit();
+        else if(P.mode==='rollator'&&P.ground&&(b.x-P.x)*P.f>=0&&P.tired<=0){P.swing=.45;P.tired=1.2;bhit();}
+        else hurt('Geplet door de Koekhapper.');
+      }
+    }
+  }
+  for(const q of W.proj){q.x+=q.vx*dt;q.alt+=q.va*dt;q.va-=520*dt;q.r+=dt*7;
+    if(Math.abs(q.x-P.x)<26&&q.alt>P.alt-5&&q.alt<P.alt+115){q.dead=1;hurt('Geraakt door oudbakken koek.');}
+    else if(q.alt<=groundAt(q.x)){q.dead=1;burst(q.x,GY-groundAt(q.x)-4,6,['#8a4b22','#5d2f14'],110);}}
+  W.proj=W.proj.filter(q=>!q.dead);
+  if(state!=='play')return;
+  // golf klaar?
+  const busy=W.queue.length||W.zom.some(z=>z.st==='walk')||W.haz.some(h=>h.zom&&!h.out)||(b&&!b.dead);
+  W.prog=clamp((W.wave-1+(1-(W.queue.length+walkers)/Math.max(1,W.waveN)))/WAVES.length,0,1);
+  if(b&&!b.dead)W.prog=b.hp/8;
+  if(!busy){
+    if(W.wave>=WAVES.length){if(!b||b.dead>2.4)win2();}
+    else if(W.rest<=0){W.rest=2.6;W.koek.push({x:clamp(P.x+P.f*150,80,WORLD-80),alt:groundAt(clamp(P.x+P.f*150,80,WORLD-80))+34,got:false,heal:true});
+      floats.push({x:P.x,y:GY-P.alt-140,t:0,txt:'Golf '+W.wave+' verslagen!'});bells([523,659,784]);}
+    else if((W.rest-=dt)<=0)nextWave();
+  }
+  if((W.hudT=(W.hudT||0)-dt)<0){W.hudT=.25;updateHud();}
+}
 function hazards(dt){
   const far=ctrl==='std'?0:voice?650:300, rush=clock>240?.5:1;
   if(clock>240&&!W.seen.rush&&W.done<W.total){W.seen.rush=1;hint('Het wordt druk op de kade en de tijdbonus is op. Maak de klussen af!',5);}
-  if(W.done<W.total&&clock>8){
+  if(W.done<W.total&&clock>8&&!W.noHaz){
     if((W.tBike-=dt)<0){const wk=P.mode==='rollator';W.tBike=(8+rnd(clock)*7)*(ctrl==='std'?1:1.7)*(wk?.6:1)*rush;const d=rnd(clock*2)<(wk?.5:.72)?-1:1;W.haz.push({k:'bike',dir:d,x:d<0?camX+viewW+420+far:camX-420-far});beep(1500);setTimeout(()=>beep(1500),140);
       if(!W.seen.bike){W.seen.bike=1;hint('Fatbike op de kade! Vlieg eroverheen, ram hem met de scootmobiel, of mep hem met de rollator de IJssel in.',5);}}
     if((W.tGull-=dt)<0){W.tGull=(11+rnd(clock*3)*8)*(ctrl==='std'?1:1.7)*rush;const d=rnd(clock*4)<.5?-1:1;W.haz.push({k:'gull',dir:d,x:d<0?camX+viewW+330+far:camX-330-far,alt:118+rnd(clock*5)*60});
@@ -729,6 +860,7 @@ function update(dt){
     if(k>=1){P.cart=null;P.spin=0;P.alt=c.a1;P.ground=true;P.pose=.7;floats.push({x:P.x,y:GY-P.alt-130,t:0,txt:'Radslag!'});burst(P.x,GY-P.alt-10,8,['#fff','#ffe27a'],140);}}
   if(P.ground)P.energy=Math.min(1,P.energy+dt);
   P.pose=Math.max(0,P.pose-dt);P.puff=Math.max(0,P.puff-dt);
+  if(W.level===2)zombieTick(dt);
   hazards(dt);if(state!=='play')return;P.inv=Math.max(0,P.inv-dt);
   if(!W.cavia&&P.x<66){W.cavia=true;egg('cavia');W.lives=Math.min(4,W.lives+1);W.score+=250;updateHud();bells([988,1319]);
     burst(P.x,GY-60,12,['#f3ede2','#b5713a','#ff7a1a'],180);floats.push({x:P.x+30,y:GY-110,t:0,txt:'Cavia mee! +1 hartje'});hint('Je cavia zat achter de tempel te wachten. Hij rijdt mee en geeft je een extra hartje.',4.5);}
@@ -754,7 +886,9 @@ function update(dt){
   hintT-=dt;if(hintT<=0)$('hint').classList.add('off');
   for(const k of W.koek){if(k.bonus&&!k.got)k.alt=Math.max(groundAt(k.x)+18,k.alt-150*dt);
     if(k.got||Math.abs(k.x-P.x)>=36||k.alt<=P.alt-8||k.alt>=P.alt+126)continue;
-    k.got=true;P.energy=1;beep(990);if(k.bonus){W.score+=50;floats.push({x:k.x,y:GY-k.alt-14,t:0,txt:'+50'});updateHud();continue;}
+    k.got=true;P.energy=1;beep(990);
+    if(k.heal){W.lives=Math.min(MAXL[ctrl]+1,W.lives+1);floats.push({x:k.x,y:GY-k.alt-14,t:0,txt:'Deventer koek! +1 hartje'});burst(k.x,GY-k.alt,8,['#ff5a5a','#ffe27a'],150);updateHud();continue;}
+    if(k.bonus){W.score+=50;floats.push({x:k.x,y:GY-k.alt-14,t:0,txt:'+50'});updateHud();continue;}
     W.koekN++;W.score+=150;
     burst(k.x,GY-k.alt,8,['#8a4b22','#ffe27a'],150);floats.push({x:k.x,y:GY-k.alt-14,t:0,txt:'Deventer koek! Cape vol'});updateHud();}
   if(!rol&&P.ground&&Math.abs(P.vx)>300&&(dustT-=dt)<0){dustT=.05;sparks.push({x:P.x-P.f*34,y:GY-P.alt-4,vx:-P.f*40,vy:-30,t:0,life:.5,col:'rgba(230,225,215,.7)',r:4,g:0});}
@@ -763,7 +897,7 @@ function update(dt){
 }
 function fx(dt){
   shake=Math.max(0,shake-dt);
-  if((state==='play'||state==='outro'&&oT<2.4)&&W.done>=W.total&&(fwT-=dt)<0){fwT=.45;const h=rnd(clock)*360;
+  if((state==='play'||state==='win2'||state==='outro'&&oT<2.4)&&W.done>=W.total&&(fwT-=dt)<0){fwT=.45;const h=rnd(clock)*360;
     burst(camX+rnd(clock*3)*viewW,40+rnd(clock*5)*110,26,['hsl('+h+',90%,65%)','#fff','hsl('+(h+40)+',90%,70%)'],260);beep(300+rnd(clock)*200);}
   for(const s of sparks){s.t+=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.vy+=(s.g==null?420:s.g)*dt;}
   sparks=sparks.filter(s=>s.t<s.life);
@@ -941,6 +1075,52 @@ function drawPerson(x,base,i,has){
     line(ctx,[x-10,base-64,x-14,base-52],6,coat);line(ctx,[x+10,base-64,x+14,base-52],6,coat);}
   else{const w=Math.sin(clock*6)*5;line(ctx,[x-10,base-64,x-22,base-88+w],6,coat);line(ctx,[x+10,base-64,x+14,base-44],6,coat);}
 }
+function drawZombie(x,base,z,t,sc){
+  const k=z.st==='squash'?Math.max(.05,1-z.t/.45):1, w=Math.sin(t*5+z.id*2), coat=z.boss?'#7a7f86':['#5d6b4a','#6a4a63','#4a5a6b','#6b5a3a'][z.id%4], skin='#9fcf7a';
+  ctx.save();ctx.translate(x,base+(z.st==='out'?z.oy:0));if(z.st==='out')ctx.rotate(z.rot);ctx.scale((z.dir||1)*sc,sc*k);
+  line(ctx,[-5,0,-6+w*4,-30],7,'#3a3f47');line(ctx,[6,0,5-w*4,-30],7,'#2d3138');
+  line(ctx,[0,-34,2,-62],z.type==='f'?32:20,coat);
+  if(z.type==='f'){disc(ctx,5,-44,15,coat);ctx.fillStyle=skin;ctx.fillRect(-2,-36,14,3.5);}
+  if(z.boss){ctx.fillStyle='#f1eee6';ctx.fillRect(-7,-62,17,32);ctx.fillStyle='#b3364a';ctx.fillRect(-7,-50,17,2.5);}
+  line(ctx,[1,-52,20,-47-w*3],6,coat);disc(ctx,23,-47-w*3,3.6,skin);
+  line(ctx,[2,-59,23,-57+w*3],6,coat);disc(ctx,26,-57+w*3,3.6,skin);
+  disc(ctx,3,-78,11,skin);ctx.fillStyle='#3a4a2a';ctx.beginPath();ctx.arc(1,-80,11.4,Math.PI*1.1,Math.PI*1.7);ctx.fill();
+  disc(ctx,8,-80,3.4,'#fff');disc(ctx,9,-80,1.3,'#b3212a');disc(ctx,1,-81,2.3,'#fff');disc(ctx,1.3,-81,.8,'#111');
+  line(ctx,[3,-71.5,6,-70,9,-72,11,-70.5],1.8,'#2b3a1e');
+  if(z.type==='u'){line(ctx,[10,-56,10,-112],2,'#22262a');ctx.fillStyle='#7a3f8f';ctx.beginPath();ctx.arc(8,-108,30,Math.PI,0);ctx.fill();ctx.fillStyle='#5d2f6e';
+    for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(-12+i*20,-108,10,0,Math.PI);ctx.fill();}}
+  if(z.hat){ctx.fillStyle='#15171a';ctx.fillRect(-10,-91,27,3.5);ctx.fillRect(-5,-110,18,20);ctx.fillStyle='#6a4a63';ctx.fillRect(-5,-96,18,3);}
+  if(z.boss){for(const [hx,hy,r] of [[3,-98,9],[-4,-93,6.5],[10,-93,6.5]])disc(ctx,hx,hy,r,'#f6f4ee');ctx.fillStyle='#e4e0d6';ctx.fillRect(-6,-92,18,6);}
+  ctx.restore();
+}
+function drawNight(t){
+  const N=1-pShown;
+  for(let x=Math.floor((camX-80)/430)*430+560;x<camX+viewW+80;x+=430){const g=ctx.createRadialGradient(x,GY-80,2,x,GY-80,80);       // lantaarns
+    g.addColorStop(0,'rgba(255,225,140,'+(.55*N)+')');g.addColorStop(1,'rgba(255,225,140,0)');ctx.fillStyle=g;ctx.fillRect(x-80,GY-160,160,160);}
+  const f=ctx.createLinearGradient(0,GY-46,0,GY+12);f.addColorStop(0,'rgba(120,230,120,0)');f.addColorStop(1,'rgba(120,230,120,'+(.3*N)+')');   // groene mist
+  ctx.fillStyle=f;ctx.fillRect(camX,GY-46,viewW,58);
+  ctx.font='800 11px Nunito, sans-serif';ctx.textAlign='center';
+  for(const z of W.zom){drawZombie(z.x,GY-groundAt(z.x),z,t,1);
+    if(z.st==='walk'&&Math.sin(t*.9+z.id*1.7)>.86){ctx.fillStyle='#c9f5b0';ctx.fillText('koeeek…',z.x,GY-groundAt(z.x)-116);}}
+  const b=W.boss;
+  if(b&&!(b.inv>0&&Math.floor(t*14)%2)){const base=GY-groundAt(b.x);
+    if(b.dead>0){ctx.save();ctx.translate(b.x,base+Math.max(0,b.dead-.5)*90);ctx.rotate(Math.min(1.5,b.dead*1.3)*-b.dir);ctx.translate(-b.x,-base);}
+    drawZombie(b.x,base,{dir:b.dir,id:7,boss:true,st:'walk'},t,1.5);
+    if(b.dead>0)ctx.restore();
+    else{ctx.fillStyle='rgba(16,34,43,.8)';ctx.fillRect(b.x-34,base-176,68,7);ctx.fillStyle='#7fd66b';ctx.fillRect(b.x-33,base-175,66*b.hp/8,5);
+      if(Math.sin(t*1.3)>.8){ctx.fillStyle='#c9f5b0';ctx.fillText('KOEEEK!',b.x,base-184);}}}
+  for(const q of W.proj){ctx.save();ctx.translate(q.x,GY-q.alt);ctx.rotate(q.r);rr(ctx,-11,-7,22,14,4);ctx.fillStyle='#6b4a2a';ctx.fill();ctx.fillStyle='#3d2412';ctx.fillRect(-11,-7,22,4);
+    ctx.fillStyle='#8fbf6a';ctx.fillRect(-4,0,5,3);ctx.restore();}
+  ctx.textAlign='left';
+}
+function nightSky(N,t){
+  ctx.fillStyle='rgba(6,10,38,'+(.68*N)+')';ctx.fillRect(0,0,viewW,WY);
+  ctx.globalAlpha=N;
+  for(let i=0;i<46;i++)disc(ctx,rnd(i+3)*viewW,rnd(i+60)*170,.6+rnd(i+9)*1.1,'rgba(255,255,255,'+(.5+.5*Math.sin(t*2+i))+')');
+  const mx=viewW-90,g=ctx.createRadialGradient(mx,64,8,mx,64,70);g.addColorStop(0,'rgba(190,255,170,.45)');g.addColorStop(1,'rgba(190,255,170,0)');
+  ctx.fillStyle=g;ctx.fillRect(mx-70,0,140,140);disc(ctx,mx,64,22,'#eef3d8');disc(ctx,mx-7,58,4.5,'#d9dfbf');disc(ctx,mx+6,70,3,'#d9dfbf');
+  ctx.globalAlpha=1;
+}
 function drawHazards(t){
   for(const h of W.haz){
     if(h.k==='gull'){const y=GY-h.alt+Math.sin(t*5+h.x*.01)*5,fl=Math.sin(t*14)*9;
@@ -953,7 +1133,7 @@ function drawHazards(t){
     line(ctx,[-20,-12,-4,-26,14,-26,20,-12],5,'#2f8f5b');line(ctx,[14,-26,18,-40],4,'#22262a');line(ctx,[13,-41,23,-39],4,'#22262a');
     ctx.fillStyle='#15171a';rr(ctx,-16,-33,22,7,3);ctx.fill();
     line(ctx,[-6,-34,2,-52],15,'#3a3f47');line(ctx,[2,-50,16,-41],6,'#3a3f47');line(ctx,[-6,-32,6,-18],7,'#22262a');
-    disc(ctx,7,-62,8,'#eac4a4');ctx.fillStyle='#15171a';ctx.beginPath();ctx.arc(7,-63,8.5,Math.PI,0);ctx.fill();ctx.fillRect(7,-64,12,3);
+    disc(ctx,7,-62,8,h.zom?'#9fcf7a':'#eac4a4');ctx.fillStyle='#15171a';ctx.beginPath();ctx.arc(7,-63,8.5,Math.PI,0);ctx.fill();ctx.fillRect(7,-64,12,3);
     ctx.restore();
   }
 }
@@ -1023,8 +1203,10 @@ function render(t){
   const p=state==='title'?.86:pShown;
   const s=cv.height/VH, sx=shake>0?Math.sin(t*90)*shake*14:0;ctx.setTransform(s,0,0,s,sx*s,0);
   drawBackground(p,t);
+  if(W.level===2&&state!=='title')nightSky(1-p,t);
   ctx.save();ctx.translate(-camX,0);
   drawGround(p);drawWorld(p);
+  if(W.level===2)drawNight(t);
   // shadow + hero
   const g=groundAt(P.x);ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(P.x,GY-g+2,44-Math.min(20,(P.alt-g)*.15),4,0,0,7);ctx.fill();
   ctx.save();ctx.translate(P.x,GY-P.alt);
@@ -1062,11 +1244,12 @@ function drawCavia(c,x,y,sc,t,f){
 }
 function drawOutro(t){
   const s=cv.height/VH;ctx.setTransform(s,0,0,s,0,0);
-  const u=ease((oT-3)/5.5), lerp=(a,b)=>a+(b-a)*u;
-  ctx.globalAlpha=clamp(oT-2,0,1);
+  const I=state==='intro2';                     // level 2 begint hier: hij ziet Deventer groen kleuren en duikt terug
+  const u=I?ease(1-(iT-2.4)/4.2):ease((oT-3)/5.5), lerp=(a,b)=>a+(b-a)*u;
+  ctx.globalAlpha=I?clamp(7.6-iT,0,1):clamp(oT-2,0,1);
   const g=ctx.createLinearGradient(0,0,0,VH);g.addColorStop(0,'#04061a');g.addColorStop(1,'#111d42');ctx.fillStyle=g;ctx.fillRect(0,0,viewW,VH);
   ctx.lineCap='round';
-  for(let i=0;i<150;i++){const sp=.3+rnd(i+2)*1.2,m=viewW+60,d=oT-u*u*2.6,
+  for(let i=0;i<150;i++){const sp=.3+rnd(i+2)*1.2,m=viewW+60,d=I?-iT*.7:oT-u*u*2.6,
     x=((rnd(i)*m-d*150*sp)%m+m)%m-30,y=((rnd(i+40)*VH+d*66*sp)%VH+VH)%VH,len=(1-u)*20*sp;
     ctx.strokeStyle='rgba(255,255,255,'+(.3+rnd(i+9)*.6)*(.75+.25*Math.sin(t*3+i))+')';ctx.lineWidth=.7+rnd(i+5)*1.1;
     ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+len+.1,y-len*.44);ctx.stroke();}
@@ -1090,20 +1273,22 @@ function drawOutro(t){
   eg=ctx.createLinearGradient(ex-er,ey+er,ex+er,ey-er);eg.addColorStop(0,'rgba(2,6,30,.6)');eg.addColorStop(.6,'rgba(2,6,30,0)');ctx.fillStyle=eg;ctx.fillRect(ex-er,ey-er,er*2,er*2);
   ctx.restore();
   const dx=ex+er*.22,dy=ey-er*.42,pu=.5+.5*Math.sin(t*4);   // home
-  ctx.fillStyle='rgba(255,122,26,'+(.35-.3*pu)+')';ctx.beginPath();ctx.arc(dx,dy,3+pu*7,0,7);ctx.fill();disc(ctx,dx,dy,2.4,C.cape);
-  if(u>.85){ctx.globalAlpha=(u-.85)/.15;ctx.font='800 9px Nunito, sans-serif';ctx.fillStyle='#fff';ctx.textAlign='left';ctx.fillText('Deventer',dx+8,dy+3);
+  if(I){ctx.fillStyle='rgba(90,225,70,'+(.3+.2*pu)+')';ctx.beginPath();ctx.arc(dx,dy,er*(.25+.3*Math.min(1,iT/2.4)),0,7);ctx.fill();disc(ctx,dx,dy,3,'#6fe04a');
+    if(u>.5){ctx.font='800 9px Nunito, sans-serif';ctx.fillStyle='#c9f5b0';ctx.textAlign='left';ctx.fillText('Deventer!',dx+8,dy+3);}}
+  else{ctx.fillStyle='rgba(255,122,26,'+(.35-.3*pu)+')';ctx.beginPath();ctx.arc(dx,dy,3+pu*7,0,7);ctx.fill();disc(ctx,dx,dy,2.4,C.cape);}
+  if(u>.85&&!I){ctx.globalAlpha=(u-.85)/.15;ctx.font='800 9px Nunito, sans-serif';ctx.fillStyle='#fff';ctx.textAlign='left';ctx.fillText('Deventer',dx+8,dy+3);
     ['#e8504a','#f6dc4e','#6fca6a','#4aa3e0','#8a6fd0'].forEach((c2,i)=>{ctx.strokeStyle=c2;ctx.lineWidth=1.6;ctx.globalAlpha=(u-.85)/.15*.55;ctx.beginPath();ctx.arc(ex,ey,er*1.22+i*2.2,Math.PI*1.05,Math.PI*1.95);ctx.stroke();});
     ctx.globalAlpha=1;ctx.font='800 9px Nunito, sans-serif';ctx.fillStyle='rgba(200,220,255,.8)';ctx.fillText('PLEIADEN',px-k*.6,py+k*.62);}
   // a cloud of stardust to sit on
   const fx0=viewW*.58,fy0=250,cx=fx0+(1-u)*viewW*.5,cy=fy0-(1-u)*150;
   for(let i=0;i<7;i++){const ox=(i-3)*26,r=24-Math.abs(i-3)*3.5,cg=ctx.createRadialGradient(cx+ox,cy+8,0,cx+ox,cy+8,r);
     cg.addColorStop(0,'rgba(215,232,255,.95)');cg.addColorStop(1,'rgba(150,190,255,0)');ctx.fillStyle=cg;ctx.beginPath();ctx.arc(cx+ox,cy+8,r,0,7);ctx.fill();}
-  const landed=oT>8.6, hop=W.cavia?2:ease((oT-8.9)/.9), f=landed?-1:1;
+  const landed=I?true:oT>8.6, hop=W.cavia?2:ease((oT-8.9)/.9), f=landed?-1:1;
   const hx=lerp(viewW*.2,fx0-8),hy=lerp(330,fy0)+Math.sin(t*3)*4*(1-u);
   const kx=cx+62+(hx-f*-14-cx-62)*hop, ky=cy+4+(hy-78-cy-4)*hop-Math.sin(hop*Math.PI)*46+Math.abs(Math.sin(t*5))*(hop>0?0:3);
   if(hop<1&&hop<=0)drawCavia(ctx,kx,ky,1.15,t,-1);
-  ctx.save();ctx.translate(hx,hy);ctx.rotate(-.42*(1-u));ctx.scale(1.3,1.3);
-  drawHero(ctx,{mode:'rol',f,t,wheel:landed?0:t*5,speed:(1-u)*.9,fly:1-u,pose:oT>9.6?1:0,cavia:W.cavia});ctx.restore();
+  ctx.save();ctx.translate(hx,hy);ctx.rotate((I?.42:-.42)*(1-u));ctx.scale(1.3,1.3);
+  drawHero(ctx,{mode:'rol',f,t,wheel:landed&&!I?0:t*5,speed:(1-u)*.9,fly:1-u,pose:!I&&oT>9.6?1:0,cavia:W.cavia});ctx.restore();
   if(hop>0&&hop<=1)drawCavia(ctx,kx,ky,1.15,t,-1);
   ctx.globalAlpha=1;
 }
@@ -1126,11 +1311,16 @@ function frame(ms){
   if(ctrl!=='std')for(const b of padBtns){const k=b.dataset.k;b.classList.toggle('on',k==='up'?P.hover:!!keys[k]);}
   if(state==='outro'){oT+=dt;P.ground=false;P.f=1;P.vx=160;P.pose=0;P.alt+=(50+oT*300)*dt;P.x+=120*dt;P.wheel+=dt*4;
     if(oT>10&&$('win').hidden&&$('board').hidden){$('win').hidden=false;$('again').focus();}}
+  if(state==='intro2'){iT+=dt;
+    if(iT<2.4)hint('Hoog in de Pleiaden piept de cavia. Boven Deventer kleurt het groen...',.5);
+    else if(iT<6.6)hint('Zombies teisteren de Welle! SuperTony duikt terug naar de aarde.',.5);
+    if(iT>7.6){state='play';$('loc').hidden=false;hint(ctrl==='one'?'Zombienacht! Tik om te rijden. Rolstoel: plof erbovenop. Scootmobiel: ram ze. Rollator: mep ze de IJssel in.':'Zombienacht! Rolstoel: vlieg en plof erbovenop. Scootmobiel: ram ze op snelheid. Rollator: mep ze de IJssel in.',7);}}
+  if(state==='win2'){eT+=dt;P.pose=1;if(eT>5&&$('win').hidden&&$('board').hidden){$('win').hidden=false;$('again').focus();}}
   fx(dt);
-  pShown+=(W.done/W.total-pShown)*Math.min(1,dt*2);
+  pShown+=((W.level===2?W.pT:W.done/W.total)-pShown)*Math.min(1,dt*(W.level===2?.8:2));
   camX=clamp(P.x-viewW*.4,0,Math.max(0,WORLD-viewW));
   if(state==='title')camX=(Math.sin(t*.13-1.57)*.5+.5)*Math.min(2300,Math.max(0,WORLD-viewW));
-  soundTick(t);render(t);if(state==='outro'&&oT>2)drawOutro(t);requestAnimationFrame(frame);
+  soundTick(t);render(t);if(state==='outro'&&oT>2||state==='intro2')drawOutro(t);requestAnimationFrame(frame);
 }
 const padBtns=[...document.querySelectorAll('.pad button[data-k=left],.pad button[data-k=right],.pad button[data-k=up]')];
 resetWorld();setCtrl(ctrl);resize();drawPortrait();

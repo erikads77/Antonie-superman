@@ -52,6 +52,21 @@ browser en werkt in Chrome op Android en computer, in Edge, en op iPhone alleen 
 
 In andere browsers (Chrome op iPhone, Firefox) legt het spel uit dat spraak daar niet kan.
 
+## Level 2: de Zombienacht
+
+Na de vrede op aarde ruikt een leger zombies de Deventer koek. Vanaf de Pleiaden ziet SuperTony Deventer groen
+kleuren en hij duikt terug naar de Welle. Level 2 start je op het titelscherm of na het uitspelen van level 1.
+
+- **Zes golven** in het donker, de laatste met de Koekhapper, een reuzenbakker die oudbakken koek gooit.
+- **Rolstoel**: vlieg omhoog en plof boven op een zombie. **Scootmobiel**: ram ze op snelheid. **Rollator**: mep
+  alles wat vlak voor je staat de IJssel in.
+- **Hoge hoed**: twee keer raken. **Dikke zombie**: te zwaar om te rammen. **Paraplu**: niet van boven te raken.
+  Je moet dus wisselen.
+- Snel achter elkaar raken geeft een combo tot drie keer de punten. Na elke golf ligt er een plak koek die een
+  hartje teruggeeft. Met elke golf wordt het lichter, tot de zon opkomt.
+
+Level 2 heeft een eigen scorelijst.
+
 ## Punten en hartjes
 
 Elke klus levert 500 punten op, elke plak koek 150. Wie alles afmaakt krijgt een tijdbonus (20 punten per seconde
