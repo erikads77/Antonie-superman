@@ -235,6 +235,7 @@ function drawWalker(c,o){
   else{line(c,[sh.x+1,sh.y+2,9,-76-sw*6,22,-70],8,C.teal);disc(c,23,-70,4.5,C.skin);}
   c.restore();
   drawHead(c,(-3+sw*3)*f,-114);
+  if(o.tired>0&&!sw)for(let i=0;i<3;i++){const k=(o.t*1.6+i/3)%1;c.globalAlpha=1-k;disc(c,(-3-(14+k*14)*(i-1)*.9)*f+0,-124-k*16-Math.abs(i-1)*-4,2.6,'#8fd0f5');c.globalAlpha=1;}   // zweetdruppels
 }
 function drawHero(c,o){
   if(o.mode==='rollator')return drawWalker(c,o);
@@ -648,7 +649,7 @@ function hurt(msg){
 function hazards(dt){
   const far=ctrl==='std'?0:voice?650:300;
   if(W.done<W.total&&clock>8){
-    if((W.tBike-=dt)<0){W.tBike=(8+rnd(clock)*7)*(ctrl==='std'?1:1.7);const d=rnd(clock*2)<.72?-1:1;W.haz.push({k:'bike',dir:d,x:d<0?camX+viewW+420+far:camX-420-far});beep(1500);setTimeout(()=>beep(1500),140);
+    if((W.tBike-=dt)<0){const wk=P.mode==='rollator';W.tBike=(8+rnd(clock)*7)*(ctrl==='std'?1:1.7)*(wk?.6:1);const d=rnd(clock*2)<(wk?.5:.72)?-1:1;   // wie loopt, krijgt ze vaker en van twee kantenW.haz.push({k:'bike',dir:d,x:d<0?camX+viewW+420+far:camX-420-far});beep(1500);setTimeout(()=>beep(1500),140);
       if(!W.seen.bike){W.seen.bike=1;hint('Fatbike op de kade! Vlieg eroverheen, ram hem met de scootmobiel, of mep hem met de rollator de IJssel in.',5);}}
     if((W.tGull-=dt)<0){W.tGull=(11+rnd(clock*3)*8)*(ctrl==='std'?1:1.7);const d=rnd(clock*4)<.5?-1:1;W.haz.push({k:'gull',dir:d,x:d<0?camX+viewW+330+far:camX-330-far,alt:118+rnd(clock*5)*34});
       if(!W.seen.gull){W.seen.gull=1;hint('Meeuw in aantocht! Die pikt je alleen als je vliegt, dus blijf even laag.',4.5);}}
@@ -660,9 +661,10 @@ function hazards(dt){
     const dx=Math.abs(h.x-P.x);
     if(h.k==='bike'&&dx<44&&Math.abs(P.alt-groundAt(h.x))<40){
       if(P.mode==='rollator'&&P.ground&&(h.x-P.x)*P.f<0)hurt('Van achteren aangereden door een fatbike. Draai je om, dan kun je hem meppen.');
-      else if(P.mode==='rollator'&&P.ground){const d=h.x>=P.x?1:-1;h.out=true;h.splash=true;h.ovx=d*150;h.ovy=-430;h.oy=0;h.rot=0;P.swing=.45;P.f=d;W.score+=500;shake=.35;beep(180);setTimeout(()=>beep(260),70);
-        floats.push({x:h.x,y:GY-70,t:0,txt:'Mep! +500'});burst(h.x,GY-40,12,['#fff','#ffe27a'],240);updateHud();
-        if(!W.seen.bat){W.seen.bat=1;hint('Mep! Met de rollator sla je een fatbike zo de IJssel in. Kijk hem wel aan: van achteren rijdt hij je aan.',4.5);}}
+      else if(P.mode==='rollator'&&P.ground&&P.tired>0)hurt('Aangereden: je stond nog uit te hijgen van de vorige mep.');
+      else if(P.mode==='rollator'&&P.ground){const d=h.x>=P.x?1:-1;h.out=true;h.splash=true;h.ovx=d*150;h.ovy=-430;h.oy=0;h.rot=0;P.swing=.45;P.f=d;P.tired=6;W.score+=200;shake=.35;beep(180);setTimeout(()=>beep(260),70);
+        floats.push({x:h.x,y:GY-70,t:0,txt:'Mep! +200'});burst(h.x,GY-40,12,['#fff','#ffe27a'],240);updateHud();
+        if(!W.seen.bat){W.seen.bat=1;hint('Mep! Daarna moet je zes tellen uithijgen: dan kun je niet meppen. En kijk hem aan, van achteren rijdt hij je aan.',5.5);}}
       else if(P.mode==='scoot'&&Math.abs(P.vx)>240){h.out=true;h.ovx=Math.sign(P.vx)*260;h.ovy=-330;h.oy=0;h.rot=0;W.score+=300;shake=.3;beep(220);
         floats.push({x:h.x,y:GY-60,t:0,txt:'Fatbike gestuit! +300'});burst(h.x,GY-30,12,['#fff','#ffe27a'],220);updateHud();}
       else hurt('Aangereden door een fatbike.');
@@ -676,7 +678,8 @@ function hazards(dt){
 function update(dt){
   clock+=dt;
   const rol=P.mode==='rol', walk=P.mode==='rollator', max=rol?230:walk?150:400, acc=rol?1000:walk?800:520;
-  P.swing=Math.max(0,(P.swing||0)-dt);
+  P.swing=Math.max(0,(P.swing||0)-dt);P.tired=Math.max(0,(P.tired||0)-dt);
+  {const lb=MNAME[P.mode]+(walk&&P.tired>0?' · hijgt '+Math.ceil(P.tired):'');if($('mMode').textContent!==lb)$('mMode').textContent=lb;}
   const dir=P.cart?0:(keys.right?1:0)-(keys.left?1:0);
   if(dir){P.vx=clamp(P.vx+dir*acc*(dir*P.vx<0?3:1)*dt,-max,max);P.f=dir;}
   else{const d=(rol||walk?900:600)*dt;P.vx=Math.abs(P.vx)<d?0:P.vx-Math.sign(P.vx)*d;}
@@ -1024,7 +1027,7 @@ function render(t){
   if(P.puff>0){const k=1+Math.sin(P.puff/.35*Math.PI)*.14;ctx.scale(k,k);}
   if(P.spin){ctx.translate(0,-58);ctx.rotate(P.spin);ctx.translate(0,58);}
   else if(!P.ground)ctx.rotate(-.13*P.f*Math.min(1,Math.abs(P.vx)/200));
-  if(!(P.inv>0&&Math.floor(t*14)%2))drawHero(ctx,{mode:P.mode,f:P.f,t,wheel:P.wheel,speed:Math.abs(P.vx)/400,fly:P.ground?0:1,pose:P.pose,carry:!!P.carry,cavia:W.cavia,swing:P.swing});
+  if(!(P.inv>0&&Math.floor(t*14)%2))drawHero(ctx,{mode:P.mode,f:P.f,t,wheel:P.wheel,speed:Math.abs(P.vx)/400,fly:P.ground?0:1,pose:P.pose,carry:!!P.carry,cavia:W.cavia,swing:P.swing,tired:P.tired});
   ctx.restore();
   drawHazards(t);
   for(const k of sparks){ctx.globalAlpha=1-k.t/k.life;disc(ctx,k.x,k.y,k.r,k.col);}
