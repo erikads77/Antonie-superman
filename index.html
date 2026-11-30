@@ -63,7 +63,10 @@ canvas#game{position:absolute;inset:0;width:100%;height:100%;display:block}
 .scores{list-style:none;counter-reset:r;margin:0;padding:0;width:min(100%,340px);font-variant-numeric:tabular-nums;text-align:left}
 .scores li{counter-increment:r;display:flex;gap:10px;padding:3px 10px;border-radius:8px;font-size:.9rem}
 .scores li::before{content:counter(r) ".";width:1.6em;color:var(--muted)}
-.scores li b{margin-left:auto}
+.scores li{align-items:center}.scores li b{margin-left:auto}
+.scores .del{touch-action:manipulation;min-width:34px;min-height:30px;padding:0 6px;border-radius:8px;font-weight:800;font-size:1rem;line-height:1;color:var(--muted);background:transparent}
+.scores .del.sure{background:#c8362e;border-color:var(--paper);color:#fff;font-size:.8rem}
+.scores li.me .del{color:var(--ink);border-color:var(--ink)}
 .scores li.me{background:var(--cape);color:var(--ink)}.scores li.me::before{color:var(--ink)}
 .scores li.empty{color:var(--muted)}.scores li.empty::before{content:""}
 .overlay .sub{color:var(--muted);font-size:.85rem}
@@ -584,8 +587,14 @@ const fmt=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
 function loadScores(){try{const a=JSON.parse(localStorage.getItem(LS));return Array.isArray(a)?a:[];}catch(e){return [];}}
 function saveScores(a){try{localStorage.setItem(LS,JSON.stringify(a.sort((x,y)=>y.s-x.s).slice(0,10)));}catch(e){}}
 function listScores(el,n,mark){
+  el._n=n;el._mark=mark;
   const a=loadScores().sort((x,y)=>y.s-x.s).slice(0,n);el.textContent='';
-  for(const r of a){const li=document.createElement('li'),b=document.createElement('b');li.textContent=String(r.n)+(r.c?' (uitdager)':r.m==='easy'?' (rustig)':r.m==='one'?' (één knop)':'');b.textContent=fmt(r.s);li.appendChild(b);if(mark&&r.id===mark)li.className='me';el.appendChild(li);}
+  for(const r of a){const li=document.createElement('li'),b=document.createElement('b'),x=document.createElement('button');
+    li.textContent=String(r.n)+(r.c?' (uitdager)':r.m==='easy'?' (rustig)':r.m==='one'?' (één knop)':'');b.textContent=fmt(r.s);li.appendChild(b);
+    x.type='button';x.className='del';x.textContent='×';x.setAttribute('aria-label','Wis de score van '+r.n);       // eerste tik vraagt, tweede tik wist
+    x.addEventListener('click',()=>{if(!x.dataset.sure){x.dataset.sure='1';x.textContent='Wis?';x.classList.add('sure');setTimeout(()=>{delete x.dataset.sure;x.textContent='×';x.classList.remove('sure');},3000);return;}
+      saveScores(loadScores().filter(q=>!(q.id===r.id&&q.n===r.n&&q.s===r.s)));for(const l of [$('bList'),$('tList')])if(l._n)listScores(l,l._n,l._mark);});
+    li.appendChild(x);if(mark&&r.id===mark)li.className='me';el.appendChild(li);}
   if(!a.length&&n>3){const li=document.createElement('li');li.className='empty';li.textContent='Nog geen scores op dit apparaat. Zet de eerste neer.';el.appendChild(li);}
 }
 let rival=null, myName='';
@@ -603,7 +612,7 @@ function showBoard(win){
 }
 $('bForm').addEventListener('submit',e=>{e.preventDefault();if(W.saved)return;W.saved=true;
   myName=$('bName').value.trim().slice(0,12)||'Anoniem';try{localStorage.setItem('supertony.name',myName);}catch(e2){}
-  const id=Date.now(),a=loadScores();a.push({n:myName,s:W.score,id,m:ctrl});saveScores(a);$('bForm').hidden=true;listScores($('bList'),8,id);listScores($('tList'),3);});
+  const id=Date.now(),a=loadScores();a.push({n:myName,s:W.score,id,m:ctrl});saveScores(a);$('bForm').hidden=true;listScores($('bList'),8,id);listScores($('tList'),5);});
 $('share').addEventListener('click',async()=>{
   const n=($('bName').value.trim()||myName||'Iemand').slice(0,12),base=/github\.io$/.test(location.hostname)?location.origin+location.pathname:PUB;
   const url=base+'#u='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify({n,s:W.score})))));
@@ -613,7 +622,7 @@ $('share').addEventListener('click',async()=>{
   try{await navigator.clipboard.writeText(text+' '+url);out.textContent='Link gekopieerd. Plak hem in een bericht.';}
   catch(e){out.textContent=text+' '+url;}
 });
-listScores($('tList'),3);
+listScores($('tList'),5);
 
 /* ---------- gevaar ---------- */
 function hurt(msg){
