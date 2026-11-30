@@ -1,24 +1,26 @@
 # Gedeeld scorebord
 
-`worker.js` is een Cloudflare Worker die de scores van alle spelers bewaart. Zolang hij niet is uitgerold,
-bewaart het spel de scores alleen op het eigen apparaat.
+Zonder server bewaart het spel de scores alleen op het eigen apparaat. Met een van de twee servers hieronder
+ziet iedereen dezelfde lijst. Het spel haalt de lijst op bij het openen en na elk potje, en valt terug op de
+lijst van het apparaat als de server niet bereikbaar is.
 
-## Uitrollen
+Scores worden door de browser ingestuurd en zijn dus niet tegen valsspelen beschermd; de server weigert alleen
+onmogelijke waarden (boven 25.000 of niet positief).
 
-1. Maak in Cloudflare een KV-namespace, bijvoorbeeld `supertony-scores`.
-2. Maak een Worker `supertony-scores` met de inhoud van `worker.js` (module-formaat).
-3. Koppel de KV-namespace aan de Worker onder de naam `SCORES`.
-4. Voeg een geheim `ADMIN_KEY` toe met een zelfgekozen lange code. Die is alleen nodig om scores te wissen.
-5. Zet het `workers.dev`-adres van de Worker aan.
-6. Zet dat adres in `index.html` bij `const SCORE_API=''`, zonder schuine streep aan het eind,
-   bijvoorbeeld `const SCORE_API='https://supertony-scores.voorbeeld.workers.dev'`, en push.
+## Op voorantonie.nl (gewone PHP-hosting)
 
-## Gebruik
+1. Zet `index.html` uit de hoofdmap en `scores.php` uit deze map samen in de webmap van het domein.
+2. Klaar: op een adres dat op `voorantonie.nl` eindigt gebruikt het spel vanzelf `scores.php` ernaast.
 
-- `GET /scores` geeft de beste 50 scores.
-- `POST /scores` met `{"n":"naam","s":12345,"m":"std"}` voegt een score toe.
-- `DELETE /scores?id=<id>` met de header `x-admin-key: <ADMIN_KEY>` wist een score.
+De scores komen in `scores-data.php`, dat het script zelf aanmaakt; de map moet dus schrijfbaar zijn voor PHP.
+Het bestand begint met een regel die PHP laat stoppen en is daardoor niet via het web te lezen.
 
-Het spel haalt de lijst op bij het openen en na elk potje, en valt terug op de lijst van het apparaat als de
-server niet bereikbaar is. Scores worden door de browser ingestuurd en zijn dus niet tegen valsspelen beschermd;
-de server weigert alleen onmogelijke waarden.
+Een score wissen kan alleen met een beheercode. Maak daarvoor naast `scores.php` een bestand `scores-key.php` met
+`<?php return 'een-lange-zelfgekozen-code';` en stuur dan
+`POST scores.php` met `{"del":"<id van de score>","key":"<de code>"}`. Zonder dat bestand kan niemand wissen.
+
+## Op Cloudflare (alternatief)
+
+`worker.js` doet hetzelfde als Worker met een KV-namespace, gebonden als `SCORES`, en een geheim `ADMIN_KEY`.
+Zet daarna in `index.html` bij `SCORE_API` het volledige adres, bijvoorbeeld
+`https://supertony-scores.voorbeeld.workers.dev/scores`.

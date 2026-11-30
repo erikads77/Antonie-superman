@@ -583,8 +583,9 @@ function start(){paused=false;$('kbBox').hidden=true;
 $('start').addEventListener('click',start);$('again').addEventListener('click',()=>showBoard(true));$('replay').addEventListener('click',start);
 
 /* ---------- scores ---------- */
-const LS='supertony.scores.v1', PUB='https://erikads77.github.io/Antonie-superman/';
-const SCORE_API='';      // adres van het gedeelde scorebord (server/worker.js), bijvoorbeeld 'https://supertony-scores.<naam>.workers.dev'. Leeg = alleen dit apparaat.
+const LS='supertony.scores.v2', PUB='https://erikads77.github.io/Antonie-superman/';
+// Het gedeelde scorebord. Op voorantonie.nl staat scores.php naast het spel; elders blijft de lijst op het eigen apparaat.
+const SCORE_API=/(^|\.)voorantonie\.nl$/.test(location.hostname)?'scores.php':'';
 let shared=null;         // de gezamenlijke lijst, zodra de server heeft geantwoord
 const fmt=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
 function loadScores(){try{const a=JSON.parse(localStorage.getItem(LS));return Array.isArray(a)?a:[];}catch(e){return [];}}
@@ -605,7 +606,7 @@ function relist(){for(const l of [$('bList'),$('tList')])if(l._n)listScores(l,l.
 async function api(method,body){
   if(!SCORE_API)return null;
   try{const c=new AbortController(),t=setTimeout(()=>c.abort(),6000);
-    const r=await fetch(SCORE_API+'/scores',{method,signal:c.signal,headers:body?{'content-type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
+    const r=await fetch(SCORE_API,{method,signal:c.signal,headers:body?{'content-type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
     clearTimeout(t);if(!r.ok)return null;const d=await r.json();if(Array.isArray(d.scores)){shared=d.scores;return d;}}catch(e){}
   return null;
 }
