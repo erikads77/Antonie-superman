@@ -583,19 +583,30 @@ $('start').addEventListener('click',start);$('again').addEventListener('click',(
 
 /* ---------- scores ---------- */
 const LS='supertony.scores.v1', PUB='https://erikads77.github.io/Antonie-superman/';
+const SCORE_API='';      // adres van het gedeelde scorebord (server/worker.js), bijvoorbeeld 'https://supertony-scores.<naam>.workers.dev'. Leeg = alleen dit apparaat.
+let shared=null;         // de gezamenlijke lijst, zodra de server heeft geantwoord
 const fmt=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
 function loadScores(){try{const a=JSON.parse(localStorage.getItem(LS));return Array.isArray(a)?a:[];}catch(e){return [];}}
 function saveScores(a){try{localStorage.setItem(LS,JSON.stringify(a.sort((x,y)=>y.s-x.s).slice(0,10)));}catch(e){}}
 function listScores(el,n,mark){
   el._n=n;el._mark=mark;
-  const a=loadScores().sort((x,y)=>y.s-x.s).slice(0,n);el.textContent='';
-  for(const r of a){const li=document.createElement('li'),b=document.createElement('b'),x=document.createElement('button');
+  const a=(shared||loadScores()).slice().sort((x,y)=>y.s-x.s).slice(0,n);el.textContent='';
+  for(const r of a){const li=document.createElement('li'),b=document.createElement('b');
     li.textContent=String(r.n)+(r.c?' (uitdager)':r.m==='easy'?' (rustig)':r.m==='one'?' (één knop)':'');b.textContent=fmt(r.s);li.appendChild(b);
-    x.type='button';x.className='del';x.textContent='×';x.setAttribute('aria-label','Wis de score van '+r.n);       // eerste tik vraagt, tweede tik wist
-    x.addEventListener('click',()=>{if(!x.dataset.sure){x.dataset.sure='1';x.textContent='Wis?';x.classList.add('sure');setTimeout(()=>{delete x.dataset.sure;x.textContent='×';x.classList.remove('sure');},3000);return;}
-      saveScores(loadScores().filter(q=>!(q.id===r.id&&q.n===r.n&&q.s===r.s)));for(const l of [$('bList'),$('tList')])if(l._n)listScores(l,l._n,l._mark);});
-    li.appendChild(x);if(mark&&r.id===mark)li.className='me';el.appendChild(li);}
-  if(!a.length&&n>3){const li=document.createElement('li');li.className='empty';li.textContent='Nog geen scores op dit apparaat. Zet de eerste neer.';el.appendChild(li);}
+    if(!shared){const x=document.createElement('button');x.type='button';x.className='del';x.textContent='×';x.setAttribute('aria-label','Wis de score van '+r.n);       // eerste tik vraagt, tweede tik wist
+      x.addEventListener('click',()=>{if(!x.dataset.sure){x.dataset.sure='1';x.textContent='Wis?';x.classList.add('sure');setTimeout(()=>{delete x.dataset.sure;x.textContent='×';x.classList.remove('sure');},3000);return;}
+        saveScores(loadScores().filter(q=>!(q.id===r.id&&q.n===r.n&&q.s===r.s)));relist();});
+      li.appendChild(x);}
+    if(mark&&r.id===mark)li.className='me';el.appendChild(li);}
+  if(!a.length&&n>3){const li=document.createElement('li');li.className='empty';li.textContent=shared?'Nog geen scores. Zet de eerste neer.':'Nog geen scores op dit apparaat. Zet de eerste neer.';el.appendChild(li);}
+}
+function relist(){for(const l of [$('bList'),$('tList')])if(l._n)listScores(l,l._n,l._mark);}
+async function api(method,body){
+  if(!SCORE_API)return null;
+  try{const c=new AbortController(),t=setTimeout(()=>c.abort(),6000);
+    const r=await fetch(SCORE_API+'/scores',{method,signal:c.signal,headers:body?{'content-type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
+    clearTimeout(t);if(!r.ok)return null;const d=await r.json();if(Array.isArray(d.scores)){shared=d.scores;return d;}}catch(e){}
+  return null;
 }
 let rival=null, myName='';
 try{myName=localStorage.getItem('supertony.name')||'';}catch(e){}
@@ -608,11 +619,12 @@ function showBoard(win){
   $('bTitle').textContent=win?'Deventer straalt!':'Uitgeteld!';$('bScore').textContent=fmt(W.score)+' punten';
   $('bDetail').textContent=(win?'Tijdbonus '+fmt(W.tb)+' · hartjes '+fmt(W.hb):W.done+' van de 20 klussen gedaan')+' · koek '+W.koekN+'/'+KOEK+' · geheimen '+eggs.size+'/6'
     +(rival?(W.score>rival.s?' · '+rival.n+' verslagen!':' · '+rival.n+' staat nog voor'):'');
-  $('bName').value=myName;listScores($('bList'),8);W.saved=false;setTimeout(()=>$('bName').focus(),50);
+  $('bName').value=myName;listScores($('bList'),8);api('GET').then(d=>{if(d&&!W.saved)listScores($('bList'),8);});W.saved=false;setTimeout(()=>$('bName').focus(),50);
 }
 $('bForm').addEventListener('submit',e=>{e.preventDefault();if(W.saved)return;W.saved=true;
   myName=$('bName').value.trim().slice(0,12)||'Anoniem';try{localStorage.setItem('supertony.name',myName);}catch(e2){}
-  const id=Date.now(),a=loadScores();a.push({n:myName,s:W.score,id,m:ctrl});saveScores(a);$('bForm').hidden=true;listScores($('bList'),8,id);listScores($('tList'),5);});
+  const id=Date.now(),a=loadScores();a.push({n:myName,s:W.score,id,m:ctrl});saveScores(a);$('bForm').hidden=true;listScores($('bList'),8,id);listScores($('tList'),5);
+  api('POST',{n:myName,s:W.score,m:ctrl}).then(d=>{if(d){listScores($('bList'),8,d.id);listScores($('tList'),5);}});});
 $('share').addEventListener('click',async()=>{
   const n=($('bName').value.trim()||myName||'Iemand').slice(0,12),base=/github\.io$/.test(location.hostname)?location.origin+location.pathname:PUB;
   const url=base+'#u='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify({n,s:W.score})))));
@@ -622,7 +634,7 @@ $('share').addEventListener('click',async()=>{
   try{await navigator.clipboard.writeText(text+' '+url);out.textContent='Link gekopieerd. Plak hem in een bericht.';}
   catch(e){out.textContent=text+' '+url;}
 });
-listScores($('tList'),5);
+listScores($('tList'),5);api('GET').then(d=>{if(d)relist();});
 
 /* ---------- gevaar ---------- */
 function hurt(msg){

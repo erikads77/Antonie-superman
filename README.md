@@ -58,7 +58,7 @@ Elke klus levert 500 punten op, elke plak koek 150. Wie alles afmaakt krijgt een
 overgebleven hartje. Je begint met drie hartjes: fatbikes op de kade en meeuwen in de lucht kosten er elk een.
 Vlieg over een fatbike heen, ram hem op snelheid met de scootmobiel (300 punten) of mep hem met de rollator het water in (500 punten). Zonder hartjes is het spel voorbij.
 
-Na afloop vul je je naam in voor het scorebord. Dat wordt op het eigen apparaat bewaard. Met het kruisje achter een score wis je die: eerste tik vraagt om bevestiging, tweede tik wist. Met "Daag iemand uit"
+Na afloop vul je je naam in voor het scorebord. Dat wordt op het eigen apparaat bewaard. Een gezamenlijk scorebord voor alle spelers staat klaar in `server/`, maar moet nog worden uitgerold; zie `server/README.md`. Met het kruisje achter een score wis je die: eerste tik vraagt om bevestiging, tweede tik wist. Met "Daag iemand uit"
 stuur je een link met je naam en score mee; de ontvanger ziet die als doel op het titelscherm.
 
 Er zitten zes geheimen in het spel verstopt. De geheimen die je op een toetsenbord typt, kun je met spraak aan ook uitspreken. Zonder toetsenbord of spraak vind je ze door vijf keer snel op de juiste plek in de balk bovenin te tikken.
