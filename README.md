@@ -80,7 +80,7 @@ onder de vier minuten) en een hartjesbonus van 1.500 punten bij volle hartjes, i
 Alleen de eerste acht fatbikes leveren punten op, en na vier minuten wordt het drukker op de kade. Je begint met drie hartjes: fatbikes op de kade en meeuwen in de lucht kosten er elk een.
 Vlieg over een fatbike heen, ram hem op snelheid met de scootmobiel (300 punten) of mep hem met de rollator het water in (200 punten). Zonder hartjes is het spel voorbij.
 
-Na afloop vul je je naam in voor het scorebord. Dat wordt op het eigen apparaat bewaard. Op voorantonie.nl delen alle spelers één scorebord via `server/scores.php`; zie `server/README.md`. Met het kruisje achter een score wis je die: eerste tik vraagt om bevestiging, tweede tik wist. Met "Daag iemand uit"
+Na afloop vul je je naam in voor het scorebord. Dat wordt op het eigen apparaat bewaard. Op voorantonie.nl en op GitHub Pages delen alle spelers één scorebord via `server/scores.php` op voorantonie.nl; zie `server/README.md`. Met het kruisje achter een score wis je die: eerste tik vraagt om bevestiging, tweede tik wist. Met "Daag iemand uit"
 stuur je een link met je naam en score mee; de ontvanger ziet die als doel op het titelscherm.
 
 Er zitten zes geheimen in het spel verstopt. De geheimen die je op een toetsenbord typt, kun je met spraak aan ook uitspreken. Zonder toetsenbord of spraak vind je ze door vijf keer snel op de juiste plek in de balk bovenin te tikken.
