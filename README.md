@@ -54,16 +54,22 @@ In andere browsers (Chrome op iPhone, Firefox) legt het spel uit dat spraak daar
 
 ## Level 2: de Zombienacht
 
-Na de vrede op aarde ruikt een leger zombies de Deventer koek. Vanaf de Pleiaden ziet SuperTony Deventer groen
-kleuren en hij duikt terug naar de Welle. Level 2 start je op het titelscherm of na het uitspelen van level 1.
+Level 2 komt vrij zodra level 1 is uitgespeeld. Na de vrede op aarde ruikt een leger zombies de Deventer koek.
+Vanaf de Pleiaden ziet SuperTony Deventer groen kleuren en hij duikt terug naar het pontje, in het donker.
 
-- **Zes golven** in het donker, de laatste met de Koekhapper, een reuzenbakker die oudbakken koek gooit.
-- **Rolstoel**: vlieg omhoog en plof boven op een zombie. **Scootmobiel**: ram ze op snelheid. **Rollator**: mep
-  alles wat vlak voor je staat de IJssel in.
-- **Hoge hoed**: twee keer raken. **Dikke zombie**: te zwaar om te rammen. **Paraplu**: niet van boven te raken.
-  Je moet dus wisselen.
-- Snel achter elkaar raken geeft een combo tot drie keer de punten. Na elke golf ligt er een plak koek die een
-  hartje teruggeeft. Met elke golf wordt het lichter, tot de zon opkomt.
+Het is een tocht van rechts naar links, terug naar de tempel:
+
+- **Vijf delen.** In elk deel staan zombies om een paar Deventenaren heen. Pas als dat deel zombievrij is, zijn
+  de mensen gered en lost de muur van zombieslijm op die de weg verspert. Bij de tempel wacht de Koekhapper,
+  een reuzenbakker die oudbakken koek gooit.
+- **Aanvallen.** Rolstoel: vlieg omhoog en plof boven op een zombie. Scootmobiel: ram ze op snelheid, al remt
+  elke klap je af. Rollator: één zwaai mept alles wat vlak voor je staat de IJssel in.
+- **Vier soorten.** Hoge hoed: twee keer raken. Dik: te zwaar om te rammen. Paraplu: niet van boven te raken.
+  Deur: alleen van boven te raken. Je moet dus wisselen.
+- **Lokkoek.** De Actie-knop gooit een plak koek. Zombies lopen ernaartoe en smullen, en bijten dan niet.
+- **Het carillon.** Vlieg naar de gouden bel bij de Lebuinustoren en alle zombies verstijven even.
+- Snel achter elkaar raken geeft een combo tot drie keer de punten, elke geredde Deventenaar is 400 punten en
+  met elk deel wordt het lichter, tot de zon opkomt.
 
 Level 2 heeft een eigen scorelijst.
 

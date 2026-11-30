@@ -103,6 +103,7 @@ button:focus-visible{outline:3px solid var(--cape);outline-offset:2px}
   background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:14px;padding:8px 10px;font-weight:800;font-size:.85rem}
 .kbbox input{flex:1;min-width:0;font:inherit;font-size:16px;color:var(--ink);background:#fff;border:2px solid var(--line);border-radius:8px;padding:6px 8px}
 .kbbox button{touch-action:manipulation;padding:6px 10px;color:var(--paper)}
+.app.l2.easy [data-k="act"],.app.l2.one [data-k="act"]{display:block}
 .opt{padding:8px 16px;font-weight:800;min-height:44px}
 .opt[aria-checked="true"]{background:var(--cape);color:var(--ink);border-color:var(--paper)}
 @media (pointer:fine){.pad button{min-height:38px}}
@@ -345,9 +346,9 @@ function resetWorld(lvl){
   P={x:300,alt:0,vx:0,va:0,mode:'rol',f:1,energy:1,wheel:0,pose:0,ground:true,carry:null,puff:0,inv:0,hover:false,cart:null,spin:0};
   if(lvl===2){                                  // de Zombienacht: geen klussen, opritten liggen er al, de cavia is mee
     Object.assign(W,{level:2,koek:[],litter:[],plants:[],blockers:[],cats:[],packs:[],total:1,done:0,noHaz:true,cavia:true,bell:true,
-      zom:[],proj:[],queue:[],wave:0,waveN:1,rest:0,spawnT:1.5,kills:0,combo:0,comboT:0,boss:null,pT:0,prog:0,zid:0});
+      zom:[],proj:[],queue:[],ppl:[],sec:-1,gate:null,oldGate:null,bait:0,lure:null,bellCd:0,saved:0,bossOn:false,spawnT:1.5,kills:0,combo:0,comboT:0,boss:null,pT:0,prog:0,zid:0});
     for(const q of W.plats)q.ramp=true;
-    P.x=2900;P.alt=150;P.ground=false;
+    P.x=5160;P.alt=150;P.ground=false;P.f=-1;
   }
   clock=0;pShown=0;sparks=[];floats=[];splashes=[];shake=0;updateHud();
 }
@@ -370,7 +371,7 @@ function score(x,y,msg){
   W.done++;W.score+=500;P.pose=1.1;beep(660+W.done*22);setTimeout(()=>beep(880+W.done*22),90);
   burst(x,y,16,['#ffe27a','#fff','#ff7a1a','#7fd66b'],240);floats.push({x,y:y-20,t:0,txt:W.done+' / '+W.total});
   hint(msg);updateHud();
-  if(W.done>=W.total){setTimeout(()=>{if(state==='play'){state='outro';oT=0;$('winTitle').textContent='Vrede op aarde';P.mode='rol';P.carry=null;updateHud();keys.left=keys.right=keys.up=false;$('loc').hidden=true;$('hint').classList.add('off');
+  if(W.done>=W.total){setTimeout(()=>{if(state==='play'){state='outro';oT=0;$('winTitle').textContent='Vrede op aarde';try{localStorage.setItem('supertony.l2','1');}catch(e){}$('lvl2t').hidden=false;P.mode='rol';P.carry=null;updateHud();keys.left=keys.right=keys.up=false;$('loc').hidden=true;$('hint').classList.add('off');
     const s=Math.round(clock);W.tb=Math.max(0,240-s)*20;W.hb=Math.round(W.lives*1500/MAXL[ctrl]);W.score+=W.tb+W.hb;W.haz=[];updateHud();
     $('winText').textContent='Alle 20 klussen aan de Welle gedaan in '+Math.floor(s/60)+' min '+(s%60)+' s. SuperTony kijkt nu met zijn cavia vanaf de Pleiaden toe.';
     [523,659,784,1047,784,1047].forEach((f,i)=>setTimeout(()=>beep(f),i*130));
@@ -383,8 +384,8 @@ function updateHud(){
   $('mLives').textContent='♥'.repeat(Math.max(0,W.lives))+'♡'.repeat(Math.max(0,MAXL[ctrl]-W.lives));
   $('mScore').textContent=fmt(W.score)+(rival?' / '+fmt(rival.s):'');
   $('mWorldLbl').textContent=W.level===2?'Nacht':'Wereld';
-  if(W.level===2){$('mKoek').textContent='Zombies '+W.kills;$('mWorld').style.width=(W.prog*100)+'%';
-    $('mCount').textContent=W.boss&&!W.boss.dead?'Koekhapper '+'♥'.repeat(Math.max(0,W.boss.hp)):'Golf '+Math.max(1,W.wave)+' / '+WAVES.length;}
+  if(W.level===2){$('mWorld').style.width=(W.prog*100)+'%';
+    $('mCount').textContent=W.boss&&!W.boss.dead?'Koekhapper '+'♥'.repeat(Math.max(0,W.boss.hp)):'Gered '+W.saved+' / '+PPL;$('mKoek').textContent='Lokkoek '+W.bait;}
   else{$('mWorld').style.width=(W.done/W.total*100)+'%';$('mCount').textContent=W.done+' / '+W.total;}
   $('mCape').style.width=(P.energy*100)+'%';$('mMode').textContent=MNAME[P.mode];
 }
@@ -403,6 +404,7 @@ function doSwitch(to){
 }
 function doAct(){
   if(state!=='play')return;
+  if(W.level===2)return throwBait();
   const pl=W.plants.find(p=>!p.done&&Math.abs(p.x-P.x)<55);
   if(pl&&P.ground){pl.done=true;return score(pl.x,GY-40,'Boom geplant. Dat ruimt op in de lucht.');}
   const pt=W.plats.find(p=>!p.ramp&&P.x>=p.a-22&&P.x<=p.b+22&&P.alt>=p.H-2&&P.ground);
@@ -433,10 +435,11 @@ addEventListener('keydown',e=>{
   if(state==='title'&&(e.key==='Enter'||e.key===' ')){e.preventDefault();return start();}
   if(state!=='play')return;
   if(ctrl==='one'){if(e.metaKey||e.ctrlKey||e.key==='Tab')return;                      // omhoog/W vliegt, X wisselt, elke andere toets keert om
-    if(!e.repeat){const k=e.key.toLowerCase();if(k==='arrowup'||k==='w')easyKey('up');else if(k==='x'||k==='shift')easyKey('switch');else press();}
+    if(!e.repeat){const k=e.key.toLowerCase();if(k==='arrowup'||k==='w')easyKey('up');else if(k==='x'||k==='shift')easyKey('switch');else if(W.level===2&&(k==='e'||k==='enter'))easyKey('act');else press();}
     e.preventDefault();return;}
   if(ctrl==='easy'&&keymap[e.key]){if(!e.repeat)easyKey(keymap[e.key]);e.preventDefault();return;}
   if(ctrl==='easy'&&!e.repeat&&(e.key==='x'||e.key==='X'||e.key==='Shift'))return easyKey('switch');
+  if(ctrl==='easy'&&!e.repeat&&(e.key==='e'||e.key==='E'||e.key==='Enter'))return easyKey('act');
   if(keymap[e.key]){keys[keymap[e.key]]=true;e.preventDefault();}
   else if(!e.repeat&&(e.key==='x'||e.key==='X'||e.key==='Shift'))doSwitch();
   else if(!e.repeat&&(e.key==='e'||e.key==='E'||e.key==='Enter'))doAct();
@@ -490,7 +493,7 @@ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let voice=false, rec=null, voiceMsg='', seenWords={}, quickEnds=0, lastStart=0;
 const WORDS={right:['rechts','recht','verder','vooruit','rijden','rij'],left:['links','terug','achteruit'],stop:['stop','ho','halt','wacht','stoppen'],
   fly:['vlieg','vliegen','omhoog','hoog','zweef','zweven'],land:['land','landen','omlaag','laag','zak','zakken','neer'],
-  swap:['wissel','wisselen','ruil'],rol:['rolstoel'],scoot:['scootmobiel','scooter'],rollator:['rollator','rollater','rolator'],act:['actie','plant','planten']};
+  swap:['wissel','wisselen','ruil'],rol:['rolstoel'],scoot:['scootmobiel','scooter'],rollator:['rollator','rollater','rolator'],act:['actie','plant','planten','gooi','lok','lokkoek']};
 const WMAP={};for(const k in WORDS)for(const w of WORDS[k])WMAP[w]=k;
 function showInfo(){$('ctrlInfo').textContent=voiceMsg||(voice?'Spraak aan. Zeg "start" om te beginnen.':INFO[ctrl]);showHelp();}
 const HELP=[['start','het spel beginnen'],['rechts','naar rechts rijden'],['links','naar links rijden'],['stop','stilstaan'],
@@ -587,16 +590,18 @@ let ac;
 function beep(f){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();
   o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.08,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.18);
   o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.2);}catch(e){}}
-function start(){paused=false;$('kbBox').hidden=true;
+function start(){paused=false;$('kbBox').hidden=true;document.querySelector('.app').classList.remove('l2');document.querySelector('[data-k=act]').firstChild.textContent='Actie';
   try{if(ac&&ac.state==='suspended')ac.resume();}catch(e){}
   resetWorld();state='play';$('loc').hidden=false;$('title').hidden=true;$('win').hidden=true;$('board').hidden=true;
   $('oneBtn').textContent='Tik om te rijden';
   hint(ctrl==='one'?'Tik om te gaan rijden. Elke volgende tik keert SuperTony om.':'Deventer heeft je nodig, SuperTony. Rol vanaf de Zwarte Silo naar de Welle en knap de kade op.',5);}
 function start2(){paused=false;$('kbBox').hidden=true;
   try{if(ac&&ac.state==='suspended')ac.resume();}catch(e){}
+  document.querySelector('.app').classList.add('l2');document.querySelector('[data-k=act]').firstChild.textContent='Lokkoek';
   resetWorld(2);state='intro2';iT=0;keys.left=keys.right=keys.up=false;$('loc').hidden=true;$('title').hidden=true;$('win').hidden=true;$('board').hidden=true;
   $('oneBtn').textContent='Tik om te rijden';bells([330,311,294,277]);}
 $('start').addEventListener('click',start);$('again').addEventListener('click',()=>showBoard(true));$('replay').addEventListener('click',()=>W.level===2?start2():start());
+try{$('lvl2t').hidden=localStorage.getItem('supertony.l2')!=='1';}catch(e){$('lvl2t').hidden=true;}
 $('lvl2t').addEventListener('click',start2);$('lvl2b').addEventListener('click',start2);
 
 /* ---------- scores ---------- */
@@ -638,7 +643,7 @@ function showBoard(win){
   $('win').hidden=true;$('board').hidden=false;$('bShare').hidden=true;$('bForm').hidden=false;
   $('bTitle').textContent=W.level===2?(win?'Zombienacht overleefd!':'Uitgeteld!'):win?'Deventer straalt!':'Uitgeteld!';$('bScore').textContent=fmt(W.score)+' punten';
   $('lvl2b').hidden=!(win&&W.level===1);
-  $('bDetail').textContent=W.level===2?(win?'Tijdbonus '+fmt(W.tb)+' · hartjes '+fmt(W.hb):'Gestrand in golf '+Math.max(1,W.wave)+' van '+WAVES.length)+' · zombies verslagen: '+W.kills
+  $('bDetail').textContent=W.level===2?(win?'Tijdbonus '+fmt(W.tb)+' · hartjes '+fmt(W.hb):'Gestrand bij '+SECS[Math.max(0,W.sec)].name.toLowerCase())+' · gered '+W.saved+'/'+PPL+' · zombies verslagen: '+W.kills
     :(win?'Tijdbonus '+fmt(W.tb)+' · hartjes '+fmt(W.hb):W.done+' van de 20 klussen gedaan')+' · koek '+W.koekN+'/'+KOEK+' · geheimen '+eggs.size+'/6'
     +(rival?(W.score>rival.s?' · '+rival.n+' verslagen!':' · '+rival.n+' staat nog voor'):'');
   $('bName').value=myName;listScores($('bList'),8);api('GET').then(d=>{if(d&&!W.saved)listScores($('bList'),8);});W.saved=false;setTimeout(()=>$('bName').focus(),50);
@@ -671,28 +676,38 @@ const BIKE_MAX=8;
 function bikePts(v){W.bikeN=(W.bikeN||0)+1;if(W.bikeN>BIKE_MAX){if(!W.seen.cap){W.seen.cap=1;hint('De fatbikers hebben hun lesje geleerd: ze leveren geen punten meer op. Maak de klussen af.',5);}return 0;}W.score+=v;return v;}
 /* ---------- level 2: de Zombienacht ---------- */
 // Na de vrede op aarde ruikt een leger zombies de Deventer koek. Ze roepen geen "hersens" maar "koeeek".
-// Drie soorten dwingen tot wisselen: de dikke zombie kun je niet rammen, de paraplu-zombie niet van boven raken,
-// en die met een hoge hoed moet je twee keer raken.
-const WAVES=[{n:5,hat:0,fat:0,umb:0,bike:0,gull:0,tip:''},
-  {n:8,hat:3,fat:0,umb:0,bike:0,gull:0,tip:'Zombies met hoge hoed moet je twee keer raken.'},
-  {n:9,hat:2,fat:3,umb:0,bike:2,gull:0,tip:'Dikke zombies zijn te zwaar om te rammen: plof erbovenop of mep ze met de rollator.'},
-  {n:10,hat:2,fat:2,umb:3,bike:1,gull:2,tip:'Zombies met een paraplu kun je niet van boven raken: ram of mep ze. En kijk uit voor zombiemeeuwen.'},
-  {n:13,hat:3,fat:3,umb:3,bike:3,gull:2,tip:'Ze komen nu met alles tegelijk.'},
-  {n:7,hat:2,fat:1,umb:1,bike:0,gull:1,boss:true,tip:'Daar is de Koekhapper, de reuzenbakker. Raak hem acht keer en ontwijk zijn oudbakken koek.'}];
+// Geen arena maar een tocht: van het pontje terug naar de tempel, deel voor deel. In elk deel staan zombies om
+// een paar Deventenaren heen; pas als die bevrijd zijn lost de slijmmuur op en kun je verder naar links.
+// Vier soorten dwingen tot wisselen: dik = niet te rammen, paraplu = niet van boven te raken, deur = alleen van boven,
+// hoge hoed = twee keer raken.
+const SECS=[
+  {name:'De steiger van het pontje',gate:3900,z:[['z',4770],['z',4650],['h',4530],['z',4330],['h',4210],['z',4120]],ppl:[4260,4870],bait:3,
+    tip:'Bevrijd de mensen bij het pontje. Rolstoel: vlieg en plof erbovenop. Scootmobiel: ram ze. Rollator: mep ze de IJssel in.'},
+  {name:'De boekenmarkt',gate:2950,z:[['u',3790],['z',3700],['u',3570],['h',3450],['z',3330],['u',3200],['z',3080]],ppl:[3745,3290],gulls:2,heal:true,
+    tip:'Paraplu-zombies bij de boekenmarkt: niet van boven te raken. Gooi een lokkoek met Actie en mep ze terwijl ze smullen.'},
+  {name:'Het terras aan de Welle',gate:1870,z:[['f',2460],['z',2400],['f',2300],['h',2200],['f',2130],['d',2620],['u',2760],['z',2880]],ppl:[2350,2810],bait:3,heal:true,
+    tip:'Dikke zombies op het terras: te zwaar om te rammen. Zie je de gouden bel bij de toren? Vlieg ernaartoe en heel de kade verstijft.'},
+  {name:'De koekkraam',gate:770,z:[['h',1770],['f',1690],['u',1600],['z',1520],['d',1440],['f',1340],['u',1240],['h',1120],['d',1000],['z',900]],ppl:[1640,1355],bikes:3,heal:true,
+    tip:'De koekkraam wordt belaagd en er komen zombies op fatbikes aan.'},
+  {name:'De tempel',boss:true,z:[],ppl:[],tip:'De Koekhapper komt je tempel uit. Raak hem acht keer en ontwijk zijn oudbakken koek.'}];
+const PPL=SECS.reduce((n,q)=>n+q.ppl.length,0);
 let iT=0,eT=0;
-function nextWave(){
-  W.wave++;const w=WAVES[W.wave-1],q=[];
-  for(let i=0;i<w.n;i++)q.push(i<w.hat?'h':i<w.hat+w.fat?'f':i<w.hat+w.fat+w.umb?'u':'z');for(let i=0;i<w.bike;i++)q.push('b');for(let i=0;i<w.gull;i++)q.push('g');
-  for(let i=q.length-1;i>0;i--){const j=Math.floor(rnd(i*7.3+W.wave*31)*(i+1));[q[i],q[j]]=[q[j],q[i]];}
-  if(w.boss)q.splice(2,0,'B');
-  W.queue=q;W.waveN=q.length;W.spawnT=1.4;W.pT=(W.wave-1)/WAVES.length*.42;
-  if(W.wave>1){hint('Golf '+W.wave+' van '+WAVES.length+'. '+w.tip,5);bells([392,330]);}
-  updateHud();
+function setupSec(i){
+  const S=SECS[i];W.sec=i;W.gate=S.gate||null;W.gN=S.gulls||0;W.bN=S.bikes||0;W.hazT=7;W.pT=i/SECS.length*.45;
+  for(const [type,x] of S.z)W.zom.push({x,hp:type==='h'?2:1,hat:type==='h',type,tough:type!=='z',sp:(type==='f'?24:32)+rnd(x)*24,id:++W.zid,st:'walk',t:0,stun:0,dir:1,idle:true,sec:i});
+  for(const x of S.ppl)W.ppl.push({x,sec:i,saved:false});
+  hint(S.tip,7);updateHud();
+}
+function throwBait(){
+  if(state!=='play')return;
+  if(!W.bait)return hint('Je hebt geen lokkoek meer. Bevrijd mensen om nieuwe te krijgen.',3);
+  if(W.lure)return hint('Er ligt al een lokkoek.',2);
+  W.bait--;W.lure={x:clamp(P.x+P.f*160,(W.gate||0)+70,WORLD-60),x0:P.x,t:0};beep(600);updateHud();
 }
 function zhit(z,how){
   z.hp--;shake=Math.max(shake,.18);burst(z.x,GY-groundAt(z.x)-50,8,['#9fe07a','#5a8f3a','#fff'],200);
   const d=z.x>=P.x?1:-1;
-  if(z.hp>0){z.hat=false;z.stun=.7;z.kb=d*95;sparks.push({x:z.x,y:GY-groundAt(z.x)-100,vx:d*120,vy:-260,t:0,life:1,col:'#15171a',r:7});
+  if(z.hp>0){z.hat=false;z.stun=1.5;z.kb=d*70;sparks.push({x:z.x,y:GY-groundAt(z.x)-100,vx:d*120,vy:-260,t:0,life:1,col:'#15171a',r:7});
     floats.push({x:z.x,y:GY-groundAt(z.x)-110,t:0,txt:'Hoed af!'});beep(300);return;}
   W.kills++;W.combo=W.comboT>0?Math.min(3,W.combo+1):1;W.comboT=2.4;
   const pts=(z.tough?150:100)*W.combo;W.score+=pts;floats.push({x:z.x,y:GY-groundAt(z.x)-100,t:0,txt:'+'+pts+(W.combo>1?'  ×'+W.combo:'')});
@@ -710,27 +725,44 @@ function bhit(){
 }
 function win2(){
   state='win2';eT=0;W.done=1;W.pT=1;keys.left=keys.right=keys.up=false;P.hover=false;P.vx=0;P.va=0;P.alt=groundAt(P.x);P.ground=true;P.mode='rol';
-  const sec=Math.round(clock);W.tb=Math.max(0,300-sec)*10;W.hb=Math.round(Math.min(W.lives,MAXL[ctrl])*1500/MAXL[ctrl]);W.score+=W.tb+W.hb;W.haz=[];updateHud();
+  const sec=Math.round(clock);W.tb=Math.max(0,420-sec)*10;W.hb=Math.round(Math.min(W.lives,MAXL[ctrl])*1500/MAXL[ctrl]);W.score+=W.tb+W.hb;W.haz=[];updateHud();
   $('hint').classList.add('off');$('winTitle').textContent='Deventer is gered';
-  $('winText').textContent='De zon komt op boven de Welle. '+W.kills+' zombies verslagen in '+Math.floor(sec/60)+' min '+(sec%60)+' s, en de Koekhapper ligt in de IJssel.';
+  $('winText').textContent='De zon komt op boven de Welle. '+W.saved+' Deventenaren gered en '+W.kills+' zombies verslagen in '+Math.floor(sec/60)+' min '+(sec%60)+' s, en de Koekhapper ligt in de IJssel.';
   bells([523,659,784,1047,784,1047,1319]);
 }
 function zombieTick(dt){
-  if(!W.wave)nextWave();
+  if(W.sec<0)setupSec(0);
+  const S=SECS[W.sec];
   if((W.comboT-=dt)<=0)W.combo=0;
-  const walkers=W.zom.filter(z=>z.st==='walk').length, rol=P.mode==='rol';
-  if(W.queue.length&&(W.spawnT-=dt)<0&&walkers<7){
-    const k=W.queue.shift(),side=rnd(clock*3+W.zid)<.5?-1:1;W.spawnT=1.0+rnd(clock)*1.3;
-    if(k==='b'){W.haz.push({k:'bike',dir:-side,x:side>0?camX+viewW+420:camX-420,zom:true});beep(1500);setTimeout(()=>beep(1500),140);}
-    else if(k==='g')W.haz.push({k:'gull',dir:-side,x:side>0?camX+viewW+330:camX-330,alt:118+rnd(clock*5)*60,zom:true});
-    else if(k==='B')W.boss={x:clamp(side>0?camX+viewW+90:camX-90,160,WORLD-160),hp:8,inv:0,throwT:2.5,dead:0,dir:-side};
-    else W.zom.push({x:clamp(side>0?camX+viewW+50:camX-50,60,WORLD-60),hp:k==='h'?2:1,hat:k==='h',type:k,tough:k!=='z',sp:(k==='f'?26:36)+rnd(clock*7+W.zid)*34,id:++W.zid,st:'walk',t:0,stun:0,dir:-side});
+  W.bellCd=Math.max(0,W.bellCd-dt);
+  // het carillon: vlieg naar de gouden bel bij de Lebuinustoren en alle zombies verstijven
+  if(W.bellCd<=0&&P.alt>=136&&Math.abs((P.x-camX)-(700-camX*.15))<30){W.bellCd=22;bells([523,659,784,1047,784,659]);shake=.25;
+    for(const z of W.zom)if(z.st==='walk'){z.stun=5;z.kb=0;z.idle=false;}
+    floats.push({x:P.x,y:GY-P.alt-135,t:0,txt:'Het carillon! Alles verstijft'});burst(P.x,GY-P.alt-120,16,['#f2c94c','#fff'],260);}
+  // lokkoek
+  const L=W.lure;if(L){L.t+=dt;if(L.t>(L.first!=null?L.first+5.5:9)){burst(L.x,GY-groundAt(L.x)-6,8,['#8a4b22','#5d2f14'],120);W.lure=null;}}
+  // meeuwen en fatbikes die bij dit deel horen
+  if(!S.boss&&(W.hazT-=dt)<0){W.hazT=8;
+    if(W.gN>0){W.gN--;W.haz.push({k:'gull',dir:1,x:camX-330,alt:118+rnd(clock*5)*60,zom:true});}
+    else if(W.bN>0){W.bN--;W.haz.push({k:'bike',dir:1,x:camX-420,zom:true});beep(1500);setTimeout(()=>beep(1500),140);}}
+  // de eindbaas en zijn gevolg komen de tempel uit
+  if(S.boss&&!W.bossOn&&P.x<1000){W.bossOn=true;W.queue=['z','B','h','d','f','u','z'];W.spawnT=.6;}
+  if(W.queue.length&&(W.spawnT-=dt)<0&&W.zom.filter(z=>z.st==='walk').length<6){
+    const k=W.queue.shift();W.spawnT=1.6+rnd(clock)*1.4;
+    if(k==='B')W.boss={x:300,hp:8,inv:0,throwT:2.5,dead:0,dir:1};
+    else W.zom.push({x:290+rnd(clock*9)*30,hp:k==='h'?2:1,hat:k==='h',type:k,tough:k!=='z',sp:(k==='f'?26:36)+rnd(clock*7+W.zid)*34,id:++W.zid,st:'walk',t:0,stun:0,dir:1,sec:W.sec});
   }
   for(const z of W.zom){z.t+=dt;
     if(z.st==='out'){z.x+=z.ovx*dt;z.oy+=z.ovy*dt;z.ovy+=700*dt;z.rot+=dt*8;if(z.splash&&!z.wet&&z.ovy>0&&z.oy>44){z.wet=true;splashes.push({x:z.x,t:0});beep(95);}continue;}
     if(z.st!=='walk')continue;
-    if(z.stun>0){z.stun-=dt;z.x=clamp(z.x+z.kb*dt,50,WORLD-50);continue;}
-    z.dir=P.x>z.x?1:-1;z.x=clamp(z.x+z.dir*z.sp*dt,50,WORLD-50);
+    if(z.idle){if(Math.abs(P.x-z.x)<330||(W.lure&&Math.abs(W.lure.x-z.x)<330))z.idle=false;else z.dir=Math.sin(z.t*.7+z.id)>0?1:-1;}
+    z.eat=false;
+    if(z.stun>0){z.stun-=dt;z.x=clamp(z.x+z.kb*dt,50,WORLD-50);}
+    else if(!z.idle){
+      let tx=P.x+((z.id%5)-2)*17;                                  // ze verspreiden zich een beetje, zodat ze niet op één hoop staan
+      if(W.lure&&W.lure.t>.5&&Math.abs(W.lure.x-z.x)<330){tx=W.lure.x+((z.id%5)-2)*14;if(Math.abs(tx-z.x)<9){z.eat=true;if(W.lure.first==null)W.lure.first=W.lure.t;}}
+      if(!z.eat){z.dir=tx>z.x?1:-1;z.x=clamp(z.x+z.dir*z.sp*dt,Math.max(50,(W.gate||0)+46),WORLD-50);}
+    }
     const rel=P.alt-groundAt(z.x);
     if(Math.abs(P.x-z.x)<36&&state==='play'){
       if(!P.ground&&P.va<-30&&rel>28&&rel<(z.type==='u'?112:92)){P.va=z.type==='u'?300:250;P.energy=Math.min(1,P.energy+.25);            // plof: van boven erop
@@ -738,12 +770,17 @@ function zombieTick(dt){
         else zhit(z,'stomp');}
       else if(rel<30&&P.inv<=0&&!P.cart){
         if(P.mode==='scoot'&&Math.abs(P.vx)>240){
-          if(z.type==='f'){P.vx=-Math.sign(P.vx)*230;P.inv=.7;shake=.3;beep(150);floats.push({x:z.x,y:GY-groundAt(z.x)-110,t:0,txt:'Te zwaar!'});
-            if(!W.seen.fat){W.seen.fat=1;hint('Die is te zwaar om te rammen. Plof erbovenop met de rolstoel of mep hem met de rollator.',4.5);}}
-          else zhit(z,'ram');}
-        else if(P.mode==='rollator'&&P.ground&&(z.x-P.x)*P.f>=0&&P.tired<=0){P.swing=.45;P.tired=1.2;                    // één zwaai raakt alles wat vlak voor hem staat
-          for(const o of W.zom)if(o.st==='walk'&&(o.x-P.x)*P.f>=0&&Math.abs(o.x-P.x)<74)zhit(o,'mep');}
-        else hurt('Gebeten door een zombie.');
+          if(z.type==='f'||z.type==='d'){P.vx=-Math.sign(P.vx)*230;P.inv=.7;shake=.3;beep(150);floats.push({x:z.x,y:GY-groundAt(z.x)-110,t:0,txt:z.type==='d'?'Klang!':'Te zwaar!'});
+            if(z.type==='f'&&!W.seen.fat){W.seen.fat=1;hint('Die is te zwaar om te rammen. Plof erbovenop met de rolstoel of mep hem met de rollator.',4.5);}
+            if(z.type==='d'&&!W.seen.door){W.seen.door=1;hint('Die schuilt achter een deur. Rammen en meppen ketst af: plof erbovenop met de rolstoel.',4.5);}}
+          else{zhit(z,'ram');P.vx*=.5;P.inv=Math.max(P.inv,.35);}}
+        else if(P.mode==='rollator'&&P.ground&&(z.x-P.x)*P.f>=-16&&P.tired<=0){P.swing=.45;P.tired=.6;                    // één zwaai raakt alles wat vlak voor hem staat
+          for(const o of W.zom)if(o.st==='walk'&&(o.x-P.x)*P.f>=-16&&Math.abs(o.x-P.x)<78){
+            if(o.type==='d'){beep(150);floats.push({x:o.x,y:GY-groundAt(o.x)-110,t:0,txt:'Klang!'});if(!W.seen.door){W.seen.door=1;hint('Die schuilt achter een deur. Rammen en meppen ketst af: plof erbovenop met de rolstoel.',4.5);}}
+            else zhit(o,'mep');}
+          for(const o of W.zom)if(o.st==='walk'&&!(o.stun>0)&&Math.abs(o.x-P.x)<150){o.stun=.9;o.kb=(o.x>=P.x?1:-1)*90;}
+          P.inv=Math.max(P.inv,.45);}
+        else if(!z.eat&&!(z.stun>0))hurt('Gebeten door een zombie.');
       }
     }
   }
@@ -758,7 +795,7 @@ function zombieTick(dt){
       if(!P.ground&&P.va<-30&&rel>70&&rel<158)bhit();
       else if(rel<70&&P.inv<=0&&!P.cart){
         if(P.mode==='scoot'&&Math.abs(P.vx)>240)bhit();
-        else if(P.mode==='rollator'&&P.ground&&(b.x-P.x)*P.f>=0&&P.tired<=0){P.swing=.45;P.tired=1.2;bhit();}
+        else if(P.mode==='rollator'&&P.ground&&(b.x-P.x)*P.f>=-16&&P.tired<=0){P.swing=.45;P.tired=.6;bhit();}
         else hurt('Geplet door de Koekhapper.');
       }
     }
@@ -767,16 +804,17 @@ function zombieTick(dt){
     if(Math.abs(q.x-P.x)<26&&q.alt>P.alt-5&&q.alt<P.alt+115){q.dead=1;hurt('Geraakt door oudbakken koek.');}
     else if(q.alt<=groundAt(q.x)){q.dead=1;burst(q.x,GY-groundAt(q.x)-4,6,['#8a4b22','#5d2f14'],110);}}
   W.proj=W.proj.filter(q=>!q.dead);
+  if(W.oldGate&&(W.oldGate.t+=dt)>1)W.oldGate=null;
   if(state!=='play')return;
-  // golf klaar?
-  const busy=W.queue.length||W.zom.some(z=>z.st==='walk')||W.haz.some(h=>h.zom&&!h.out)||(b&&!b.dead);
-  W.prog=clamp((W.wave-1+(1-(W.queue.length+walkers)/Math.max(1,W.waveN)))/WAVES.length,0,1);
-  if(b&&!b.dead)W.prog=b.hp/8;
-  if(!busy){
-    if(W.wave>=WAVES.length){if(!b||b.dead>2.4)win2();}
-    else if(W.rest<=0){W.rest=2.6;W.koek.push({x:clamp(P.x+P.f*150,80,WORLD-80),alt:groundAt(clamp(P.x+P.f*150,80,WORLD-80))+34,got:false,heal:true});
-      floats.push({x:P.x,y:GY-P.alt-140,t:0,txt:'Golf '+W.wave+' verslagen!'});bells([523,659,784]);}
-    else if((W.rest-=dt)<=0)nextWave();
+  // dit deel zombievrij? Dan zijn de mensen gered en lost de slijmmuur op.
+  if(S.boss){W.prog=b?b.hp/8:1;if(b&&b.dead>2.4&&!W.queue.length)win2();}
+  else if(!W.zom.some(z=>z.sec===W.sec&&z.st==='walk')){
+    for(const q of W.ppl)if(q.sec===W.sec&&!q.saved){q.saved=true;W.saved++;W.score+=400;floats.push({x:q.x,y:GY-groundAt(q.x)-120,t:0,txt:'Gered! +400'});burst(q.x,GY-groundAt(q.x)-70,10,['#ff7fa8','#fff','#ffe27a'],170);}
+    if(S.bait){W.bait+=S.bait;floats.push({x:P.x,y:GY-P.alt-150,t:0,txt:'+'+S.bait+' lokkoek'});}
+    if(S.heal){const hx=clamp(P.x-150,(S.gate||0)+90,WORLD-80);W.koek.push({x:hx,alt:groundAt(hx)+34,got:false,heal:true});}
+    if(W.gate)W.oldGate={x:W.gate,t:0};
+    bells([523,659,784]);W.prog=W.saved/PPL;setupSec(W.sec+1);
+    if(W.sec===1)hint('De slijmmuur lost op. Je kreeg lokkoek: Actie gooit er een, zombies lopen ernaartoe en smullen. Verder naar links, richting de tempel.',8);
   }
   if((W.hudT=(W.hudT||0)-dt)<0){W.hudT=.25;updateHud();}
 }
@@ -846,6 +884,7 @@ function update(dt){
       else{nx=P.x;P.vx=0;hint(rol?'Deze deelscooter blokkeert de stoep. Ram hem weg met de scootmobiel of mep hem weg met de rollator. Eroverheen vliegen kan ook.':'Neem een aanloop en ram de deelscooter op snelheid in het vak.',2.6);}
     }
   }
+  if(W.level===2&&W.gate&&nx<W.gate+44){nx=Math.max(P.x,W.gate+44);if(P.vx<0)P.vx=0;if(hintT<=0)hint('Een muur van zombieslijm. Die lost pas op als dit stuk van de Welle zombievrij is.',2.5);}
   P.x=nx;P.wheel+=P.vx*dt/26;
   // vertical
   const g=groundAt(P.x);
@@ -1087,6 +1126,7 @@ function drawZombie(x,base,z,t,sc){
   disc(ctx,3,-78,11,skin);ctx.fillStyle='#3a4a2a';ctx.beginPath();ctx.arc(1,-80,11.4,Math.PI*1.1,Math.PI*1.7);ctx.fill();
   disc(ctx,8,-80,3.4,'#fff');disc(ctx,9,-80,1.3,'#b3212a');disc(ctx,1,-81,2.3,'#fff');disc(ctx,1.3,-81,.8,'#111');
   line(ctx,[3,-71.5,6,-70,9,-72,11,-70.5],1.8,'#2b3a1e');
+  if(z.type==='d'){ctx.fillStyle='#7a5a3c';ctx.fillRect(22,-84,9,80);ctx.strokeStyle='#4a3420';ctx.lineWidth=1.5;ctx.strokeRect(22,-84,9,80);disc(ctx,26.5,-44,1.8,'#f2c94c');}
   if(z.type==='u'){line(ctx,[10,-56,10,-112],2,'#22262a');ctx.fillStyle='#7a3f8f';ctx.beginPath();ctx.arc(8,-108,30,Math.PI,0);ctx.fill();ctx.fillStyle='#5d2f6e';
     for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(-12+i*20,-108,10,0,Math.PI);ctx.fill();}}
   if(z.hat){ctx.fillStyle='#15171a';ctx.fillRect(-10,-91,27,3.5);ctx.fillRect(-5,-110,18,20);ctx.fillStyle='#6a4a63';ctx.fillRect(-5,-96,18,3);}
@@ -1100,8 +1140,18 @@ function drawNight(t){
   const f=ctx.createLinearGradient(0,GY-46,0,GY+12);f.addColorStop(0,'rgba(120,230,120,0)');f.addColorStop(1,'rgba(120,230,120,'+(.3*N)+')');   // groene mist
   ctx.fillStyle=f;ctx.fillRect(camX,GY-46,viewW,58);
   ctx.font='800 11px Nunito, sans-serif';ctx.textAlign='center';
+  const wall=(x,a)=>{const g=ctx.createLinearGradient(x-26,0,x+26,0);g.addColorStop(0,'rgba(90,210,70,0)');g.addColorStop(.5,'rgba(110,230,80,'+(.8*a)+')');g.addColorStop(1,'rgba(90,210,70,0)');   // muur van zombieslijm
+    ctx.fillStyle=g;ctx.fillRect(x-26,0,52,GY+12);ctx.fillStyle='rgba(200,255,170,'+(.75*a)+')';for(let i=0;i<7;i++){const y=((t*36+i*53)%(GY+10));ctx.beginPath();ctx.ellipse(x+Math.sin(i*2.1)*10,y,3.2,7,0,0,7);ctx.fill();}};
+  if(W.gate)wall(W.gate,1);if(W.oldGate)wall(W.oldGate.x,1-W.oldGate.t);
+  W.ppl.forEach((q,i)=>{const base=GY-groundAt(q.x);ctx.save();if(!q.saved)ctx.translate(Math.sin(t*22+i)*1.2,0);drawPerson(q.x,base,i,false);ctx.restore();
+    ctx.fillStyle=q.saved?'#ff9db8':'#fff';ctx.fillText(q.saved?'♥':'Help!',q.x,base-108);});
+  {const bx=(700-.6*viewW)/.15+.6*viewW,by=GY-178+Math.sin(t*2)*4,ok=W.bellCd<=0;                   // de gouden bel: hier luid je het carillon
+    if(bx>camX-40&&bx<camX+viewW+40){ctx.globalAlpha=ok?1:.3;const g=ctx.createRadialGradient(bx,by,2,bx,by,34);g.addColorStop(0,'rgba(255,220,110,.6)');g.addColorStop(1,'rgba(255,220,110,0)');ctx.fillStyle=g;ctx.fillRect(bx-34,by-34,68,68);
+      ctx.fillStyle='#f2c94c';ctx.beginPath();ctx.moveTo(bx-10,by+8);ctx.quadraticCurveTo(bx-9,by-12,bx,by-13);ctx.quadraticCurveTo(bx+9,by-12,bx+10,by+8);ctx.closePath();ctx.fill();ctx.fillRect(bx-12,by+7,24,3);disc(ctx,bx,by+12,2.6,'#c9962a');ctx.globalAlpha=1;}}
+  if(W.lure){const L=W.lure,k=Math.min(1,L.t/.5),lx=L.x0+(L.x-L.x0)*k,ly=GY-groundAt(L.x)-8-Math.sin(k*Math.PI)*70-(1-k)*60;
+    ctx.fillStyle='rgba(255,226,122,.3)';ctx.beginPath();ctx.arc(lx,ly,16,0,7);ctx.fill();ctx.save();ctx.translate(lx,ly);ctx.rotate(k<1?L.t*12:-.2);rr(ctx,-12,-8,24,16,4);ctx.fillStyle='#8a4b22';ctx.fill();ctx.fillStyle='#5d2f14';ctx.fillRect(-12,-8,24,4);ctx.restore();}
   for(const z of W.zom){drawZombie(z.x,GY-groundAt(z.x),z,t,1);
-    if(z.st==='walk'&&Math.sin(t*.9+z.id*1.7)>.86){ctx.fillStyle='#c9f5b0';ctx.fillText('koeeek…',z.x,GY-groundAt(z.x)-116);}}
+    if(z.st==='walk'&&(z.eat||z.stun>1||Math.sin(t*.9+z.id*1.7)>.86)){ctx.fillStyle=z.stun>1?'#f2c94c':'#c9f5b0';ctx.fillText(z.stun>1?'♪':z.eat?'nom nom':'koeeek…',z.x,GY-groundAt(z.x)-116);}}
   const b=W.boss;
   if(b&&!(b.inv>0&&Math.floor(t*14)%2)){const base=GY-groundAt(b.x);
     if(b.dead>0){ctx.save();ctx.translate(b.x,base+Math.max(0,b.dead-.5)*90);ctx.rotate(Math.min(1.5,b.dead*1.3)*-b.dir);ctx.translate(-b.x,-base);}
@@ -1314,11 +1364,11 @@ function frame(ms){
   if(state==='intro2'){iT+=dt;
     if(iT<2.4)hint('Hoog in de Pleiaden piept de cavia. Boven Deventer kleurt het groen...',.5);
     else if(iT<6.6)hint('Zombies teisteren de Welle! SuperTony duikt terug naar de aarde.',.5);
-    if(iT>7.6){state='play';$('loc').hidden=false;hint(ctrl==='one'?'Zombienacht! Tik om te rijden. Rolstoel: plof erbovenop. Scootmobiel: ram ze. Rollator: mep ze de IJssel in.':'Zombienacht! Rolstoel: vlieg en plof erbovenop. Scootmobiel: ram ze op snelheid. Rollator: mep ze de IJssel in.',7);}}
+    if(iT>7.6){state='play';$('loc').hidden=false;$('hint').classList.add('off');}}
   if(state==='win2'){eT+=dt;P.pose=1;if(eT>5&&$('win').hidden&&$('board').hidden){$('win').hidden=false;$('again').focus();}}
   fx(dt);
   pShown+=((W.level===2?W.pT:W.done/W.total)-pShown)*Math.min(1,dt*(W.level===2?.8:2));
-  camX=clamp(P.x-viewW*.4,0,Math.max(0,WORLD-viewW));
+  camX=clamp(P.x-viewW*(W.level===2?.6:.4),0,Math.max(0,WORLD-viewW));
   if(state==='title')camX=(Math.sin(t*.13-1.57)*.5+.5)*Math.min(2300,Math.max(0,WORLD-viewW));
   soundTick(t);render(t);if(state==='outro'&&oT>2||state==='intro2')drawOutro(t);requestAnimationFrame(frame);
 }
