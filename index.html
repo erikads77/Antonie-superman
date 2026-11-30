@@ -638,9 +638,10 @@ function hazards(dt){
     h.x+=h.dir*(h.k==='bike'?300:230)*dt;
     const dx=Math.abs(h.x-P.x);
     if(h.k==='bike'&&dx<44&&Math.abs(P.alt-groundAt(h.x))<40){
-      if(P.mode==='rollator'&&P.ground){const d=h.x>=P.x?1:-1;h.out=true;h.splash=true;h.ovx=d*150;h.ovy=-430;h.oy=0;h.rot=0;P.swing=.45;P.f=d;W.score+=500;shake=.35;beep(180);setTimeout(()=>beep(260),70);
+      if(P.mode==='rollator'&&P.ground&&(h.x-P.x)*P.f<0)hurt('Van achteren aangereden door een fatbike. Draai je om, dan kun je hem meppen.');
+      else if(P.mode==='rollator'&&P.ground){const d=h.x>=P.x?1:-1;h.out=true;h.splash=true;h.ovx=d*150;h.ovy=-430;h.oy=0;h.rot=0;P.swing=.45;P.f=d;W.score+=500;shake=.35;beep(180);setTimeout(()=>beep(260),70);
         floats.push({x:h.x,y:GY-70,t:0,txt:'Mep! +500'});burst(h.x,GY-40,12,['#fff','#ffe27a'],240);updateHud();
-        if(!W.seen.bat){W.seen.bat=1;hint('Mep! Met de rollator sla je een fatbike zo de IJssel in.',3.5);}}
+        if(!W.seen.bat){W.seen.bat=1;hint('Mep! Met de rollator sla je een fatbike zo de IJssel in. Kijk hem wel aan: van achteren rijdt hij je aan.',4.5);}}
       else if(P.mode==='scoot'&&Math.abs(P.vx)>240){h.out=true;h.ovx=Math.sign(P.vx)*260;h.ovy=-330;h.oy=0;h.rot=0;W.score+=300;shake=.3;beep(220);
         floats.push({x:h.x,y:GY-60,t:0,txt:'Fatbike gestuit! +300'});burst(h.x,GY-30,12,['#fff','#ffe27a'],220);updateHud();}
       else hurt('Aangereden door een fatbike.');

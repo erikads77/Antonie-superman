@@ -17,7 +17,7 @@ Open `index.html` in een browser. Er is geen installatie of build nodig.
 
 - **Rolstoel**: wendbaar en kan met de cape vliegen. Nodig voor trappen en katten in bomen.
 - **Scootmobiel**: snel. Ramt deelscooters van de stoep en vervoert pakketten in het mandje.
-- **Rollator**: traag en blijft aan de grond, maar mept een fatbike zo de IJssel in (500 punten). Deelscooters mept hij het parkeervak in en een trap neemt hij met een radslag.
+- **Rollator**: traag en blijft aan de grond, maar mept een fatbike zo de IJssel in (500 punten). Dat lukt alleen als hij de fatbike aankijkt; van achteren aangereden worden kost een hartje. Deelscooters mept hij het parkeervak in en een trap neemt hij met een radslag.
 
 Met Wissel ga je van rolstoel naar scootmobiel naar rollator en weer terug.
 
