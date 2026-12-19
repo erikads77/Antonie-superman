@@ -1,4 +1,4 @@
-"""Bakt echte dakvormen (3D BAG, LoD 2.2) voor het centrum en de bekende plekken van Zeist naar zeist/bag.js.
+"""Bakt echte dakvormen (3D BAG, LoD 2.2) voor het hele speelveld (het centrum van Zeist) naar zeist/bag.bin.
 Bron: https://3dbag.nl (TU Delft 3D geoinformation, CC BY 4.0). Gebruik: python3 bake_bag.py <cachemap>"""
 import json,math,sys,os,re,subprocess,time,zlib
 import numpy as np, mapbox_earcut as earcut
@@ -27,13 +27,12 @@ def fetch(url,key):
         time.sleep(.25)
     return json.load(open(f))
 s=open(os.path.join(HERE,'..','data.js'),encoding='utf8').read();D=json.loads(s[s.index('window.ZDATA=')+13:-2])
-zones=[rd(52.0785,5.2345)+rd(52.0875,5.2440)]
-cx0,cy0,cx1,cy1=zones[0]
-for p in D['pois']:
-    if p[0] not in 'lh': continue
-    x,y=rd(LAT0+p[5]/MY,LON0+p[4]/MX)
-    if cx0-60<x<cx1+60 and cy0-60<y<cy1+60: continue
-    zones.append((x-95,y-95,x+95,y+95))
+# het hele speelveld (data.js: area), in vier tegels
+ax0,ax1,ay0,ay1=D['area'];zones=[]
+for i in range(2):
+    for j in range(2):
+        x0=ax0+(ax1-ax0)*i/2;x1=ax0+(ax1-ax0)*(i+1)/2;y0=ay0+(ay1-ay0)*j/2;y1=ay0+(ay1-ay0)*(j+1)/2
+        zones.append(rd(LAT0+y0/MY,LON0+x0/MX)+rd(LAT0+y1/MY,LON0+x1/MX))
 seen=set();chunks=[];rings=[];nb=0;nt=0
 def tri(ring_sets,V):
     out=[]

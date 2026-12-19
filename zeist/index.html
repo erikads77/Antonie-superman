@@ -27,6 +27,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 input{user-select:text;-webkit-user-select:text}
 #map{position:fixed;inset:0}
 #fx{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;mix-blend-mode:screen}
+#fx2{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
 .maplibregl-ctrl-attrib{background:rgba(6,9,20,.6)!important;color:#9ab!important;font:500 10px var(--body)!important}
 .maplibregl-ctrl-attrib a{color:#9ab!important}
 #touch{position:fixed;inset:0;touch-action:none;z-index:2}
@@ -146,6 +147,7 @@ ul.how{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap
 <body>
 <div id="map"></div>
 <canvas id="fx" hidden></canvas>
+<canvas id="fx2" hidden></canvas>
 <div id="touch" hidden></div>
 <div id="vig"></div><div id="sir"></div><div id="flash"></div>
 
@@ -362,6 +364,13 @@ async function boot(){
     map.addSource("route",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
     map.addSource("cash",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
     map.addSource("pois",{type:"geojson",data:{type:"FeatureCollection",features:PLACES.map(p=>({type:"Feature",geometry:{type:"Point",coordinates:toLL(p)},properties:{t:p.t}}))}});
+    {const[a0,a1,b0,b1]=D.area,ring=[[a0,b0],[a1,b0],[a1,b1],[a0,b1],[a0,b0]].map(q=>toLL({x:q[0],y:q[1]}));
+      map.addSource("veld",{type:"geojson",data:{type:"FeatureCollection",features:[
+        {type:"Feature",properties:{k:"out"},geometry:{type:"Polygon",coordinates:[[[4.9,51.9],[5.6,51.9],[5.6,52.3],[4.9,52.3],[4.9,51.9]],ring.slice().reverse()]}},
+        {type:"Feature",properties:{k:"rand"},geometry:{type:"LineString",coordinates:ring}}]}});
+      map.addLayer({id:"veld-out",type:"fill",source:"veld",filter:["==",["get","k"],"out"],paint:{"fill-color":"#05060f","fill-opacity":.72}});
+      map.addLayer({id:"veld-glow",type:"line",source:"veld",filter:["==",["get","k"],"rand"],paint:{"line-color":"#3df2ff","line-width":14,"line-blur":10,"line-opacity":.5}});
+      map.addLayer({id:"veld-rand",type:"line",source:"veld",filter:["==",["get","k"],"rand"],paint:{"line-color":"#eaffff","line-width":2,"line-opacity":.9}})}
     map.addLayer({id:"route-glow",type:"line",source:"route",layout:{"line-cap":"round","line-join":"round"},paint:{"line-color":"#ff3355","line-width":16,"line-blur":12,"line-opacity":.55}});
     map.addLayer({id:"route",type:"line",source:"route",layout:{"line-cap":"round","line-join":"round"},paint:{"line-color":"#ffffff","line-width":3,"line-opacity":.9}});
     map.addLayer({id:"pois",type:"circle",source:"pois",minzoom:14,paint:{"circle-radius":["interpolate",["exponential",2],["zoom"],14,2,18,16],"circle-pitch-alignment":"map","circle-blur":.5,"circle-opacity":.75,
@@ -404,7 +413,7 @@ T.addEventListener("pointerup",e=>{if(!sw||!R)return;const dx=e.clientX-sw.x,dy=
   if(Math.abs(dx)>Math.abs(dy))R.want=dx<0?"L":"R";else if(dy>0)uturn();else R.want="S"});
 
 /* ================= Spel ================= */
-const V0=34,BUSV=78,TAG=26,DUR=180,SEE=260,HEAR=520;   // SEE: zo ver zie je een stille jager, HEAR: zo ver hoor je een sirene
+const V0=34,BUSV=78,TAG=26,DUR=180,SEE=260,HEAR=420;   // SEE: zo ver zie je een stille jager, HEAR: zo ver hoor je een sirene
 // Signalement van de vluchter: vier kenmerken, elk met een kleur. Getuigen verklappen ze één voor één.
 const LOOK=[["🧥","jas"],["⛑️","helm"],["🛵","scooter"],["🎒","rugzak"]];
 const KLEUR=[["rode","#ff3b3b","rood"],["gele","#ffd84d","geel"],["groene","#5dff7a","groen"],["blauwe","#4d8cff","blauw"],["witte","#ffffff","wit"],["oranje","#ff8a3d","oranje"],["paarse","#b48cff","paars"]];
@@ -478,14 +487,14 @@ function newRun(o){
   let node=o.start;
   if(node==null){
     if(o.role==="h")node=POLICE.node;
-    else{const c=[];for(let i=0;i<NN;i++)if(POLICE_F[i]>900&&POLICE_F[i]<2100&&ADJ[i].length>1)c.push(i);node=c[Math.floor(r()*c.length)]}
+    else{const c=[];for(let i=0;i<NN;i++)if(POLICE_F[i]>650&&POLICE_F[i]<1500&&ADJ[i].length>1)c.push(i);node=c[Math.floor(r()*c.length)]}
   }
   R=Object.assign(mover(node,o.idx||0),{role:o.role,multi:!!o.multi,seed:o.seed,t:0,hunger:o.role==="h"?1:.7,sleep:1,boost:o.role==="h"?1:.5,tune:1,energy:0,cash:15+(o.multi?5*Math.max(0,net.players.filter(p=>!p.w).length-2):0),look:newLook(),known:[null,null,null,null],fugLook:null,civD:1e9,want:null,bus:null,busy:null,hold:o.role==="h"?6:0,
     node,goalF:null,goalNode:null,nextPing:15,cloak:0,cd:{},reveal:0,spotted:false,nearD:1e9,dangerD:1e9,hear:false,stats:{eat:0,sleep:0,bus:0,pin:0},from:o.start});
   clues=[];bots=[];others.forEach(p=>{p.seen=0});makeCivs(o.seed);
   // geld op straat: briefjes van 5 en een paar geldtassen
-  cash=[];const c2=[];for(let i=0;i<NN;i++)if(Math.hypot(nx(i),ny(i))<2600&&ADJ[i].length>1)c2.push(i);
-  for(let i=0;i<46&&o.role==="f";i++){const n=c2[Math.floor(r()*c2.length)];cash.push({t:"cash",node:n,x:nx(n),y:ny(n),bag:i>=40,em:i>=40?"💰":"💶",name:i>=40?"geldtas":"briefje",gone:0})}
+  cash=[];const c2=[];for(let i=0;i<NN;i++)if(ADJ[i].length>1)c2.push(i);
+  for(let i=0;i<14&&o.role==="f";i++){const n=c2[Math.floor(r()*c2.length)];cash.push({t:"cash",node:n,x:nx(n),y:ny(n),bag:i>=12,em:i>=12?"💰":"💶",name:i>=12?"geldtas":"briefje",gone:0})}
   drawCash();
   $("feed").textContent="";$("acts").textContent="";actKey="";$("busy").hidden=true;$("chooser").hidden=true;$("threat").hidden=true;
   $("role").className="stat "+o.role;$("role").firstElementChild.textContent=o.role==="f"?"Vluchter":"Jager";$("cash").hidden=o.role!=="f";
@@ -518,9 +527,9 @@ function drawCash(){
 /* ---------- burgers: scooters die door Zeist rijden ---------- */
 // Ze rijden bij elke speler precies hetzelfde: vaste stapjes van 0,1 s op de gedeelde rondetijd, met een eigen
 // toevalsreeks uit het rondegetal. Jagers kunnen zich dus vergissen en de verkeerde aanhouden.
-const CIVN=90,CTICK=.1;
+const CIVN=45,CTICK=.1;
 function makeCivs(seed){
-  const r=rng(seed^0x51ED),pool=[];for(let i=0;i<NN;i++)if(nx(i)*nx(i)+ny(i)*ny(i)<1400*1400&&ADJ[i].length>1)pool.push(i);
+  const r=rng(seed^0x51ED),pool=[];for(let i=0;i<NN;i++)if(ADJ[i].length>1)pool.push(i);
   civs=[];civTick=0;
   for(let i=0;i<CIVN;i++){const n=pool[Math.floor(r()*pool.length)];
     const c=Object.assign(mover(n,Math.floor(r()*4)),{id:"civ"+i,r:rng(seed+i*7919),sp:20+r()*9,look:LOOK.map(()=>Math.floor(r()*KLEUR.length)),checked:false,on:false});
@@ -791,7 +800,7 @@ function step(dt){
     // geld op straat
     let ch=false;for(const c of cash){if(c.gone){if(R.t>c.gone){c.gone=0;ch=true}}else if(!c.bag&&!R.bus&&Math.hypot(c.x-R.x,c.y-R.y)<26){c.gone=R.t+60;R.cash+=5;ch=true;tone(1200,.08,"triangle",.07);burst("#ffd84d")}}
     if(ch)drawCash();
-    if(!R.multi){stepBots(dt);if(mode!=="run")return;if(bots.length<7&&R.t>40*(bots.length-1))spawnBot()}
+    if(!R.multi){stepBots(dt);if(mode!=="run")return;if(bots.length<5&&R.t>45*(bots.length-1))spawnBot()}
     // pas als het echt nodig is wijst het spel de weg naar eten of een bed
     const need=R.hunger<.3?FOOD_F:R.sleep<.3?HOTEL_F:null;if(need!==R.goalF){R.goalF=need;junction()}
   }else showClues();
@@ -801,7 +810,7 @@ function step(dt){
     if(live){const k=Math.min(1,dt*8);o.x+=(o.tx-o.x)*k;o.y+=(o.ty-o.y)*k}
     // de vluchter ziet er voor jagers uit als elke andere scooter: geen naam, alleen zijn echte kleuren, en pas binnen zichtafstand
     if(live&&(isF?dist(o,R)<VIS:shown(o,o.b))){
-      if(fxOn)FX.rider(id,isF?{x:o.x,y:o.y,h:o.h,color:o.bus?"#ffffff":NEUT,look:o.bus?null:lookHex(R.fugLook),boost:o.b,carry:!o.bus}:{x:o.x,y:o.y,h:o.h,color:o.c,boost:o.b,siren:o.b});
+      if(fxOn)FX.rider(id,isF?{x:o.x,y:o.y,h:o.h,color:o.bus?"#ffffff":NEUT,look:o.bus?null:lookHex(R.fugLook),bus:!!o.bus,boost:o.b,carry:!o.bus}:{x:o.x,y:o.y,h:o.h,color:o.c,boost:o.b,siren:o.b});
       if(!isF){if(!o.tag)o.tag=new maplibregl.Marker({element:el("tag"),anchor:"bottom"});o.tag.getElement().textContent=o.n;o.tag.setLngLat(toLL(o)).addTo(map)}
       else if(o.tag){o.tag.remove();o.tag=null}}
     else{o.tag&&o.tag.remove();fxOn&&FX.dropRider(id)}}
@@ -812,7 +821,7 @@ function step(dt){
 
   camB+=angDiff(R.h,camB)*Math.min(1,dt*3.6);
   map.jumpTo({center:toLL(R),bearing:camB,pitch:R.boosting?67:64,zoom:R.bus?16.1:16.7-(R.boosting?.15:0)});
-  if(fxOn){FX.focus(R.x,R.y);FX.rider("me",{x:R.x,y:R.y,h:R.h,color:R.bus?"#ffffff":R.role==="f"?"#ff4fa3":"#3df2ff",look:R.role==="f"&&!R.bus?lookHex(R.look):null,boost:R.boosting||!!R.bus||R.energy>0,siren:R.role==="h"&&R.boosting,carry:R.role==="f"&&!R.bus})}
+  if(fxOn){FX.focus(R.x,R.y);FX.rider("me",{x:R.x,y:R.y,h:R.h,color:R.bus?"#ffffff":R.role==="f"?"#ff4fa3":"#3df2ff",look:R.role==="f"&&!R.bus?lookHex(R.look):null,bus:!!R.bus,boost:R.boosting||!!R.bus||R.energy>0,siren:R.role==="h"&&R.boosting,carry:R.role==="f"&&!R.bus})}
   else{meMk.setLngLat(toLL(R));meMk.getElement().style.rotate=(angDiff(R.h,camB)-45)+"deg"}
   hud(dt);
   if(R.multi&&(R.sendT=(R.sendT||0)-dt)<=0){R.sendT=.14;netSend({t:"p",x:R.x,y:R.y,h:R.h,b:R.boosting?1:0,bus:R.bus?1:0,v:R.role==="h"||R.spotted||R.reveal>0?1:0})}
@@ -879,7 +888,7 @@ function solo(){
   tone(660,.05);const go=start=>newRun({role:"f",seed:DAY*7919+3,start});
   if(!save.gps||!navigator.geolocation)return go();
   const lab=$("solo").querySelector("small"),old=lab.textContent;lab.textContent="GPS zoeken…";
-  navigator.geolocation.getCurrentPosition(p=>{lab.textContent=old;const nn=nearestNode(toM(p.coords.latitude,p.coords.longitude));go(nn.d<400?nn.n:undefined);if(nn.d>=400)toast("📍","Je bent niet in Zeist","We starten op een willekeurige plek.")},
+  navigator.geolocation.getCurrentPosition(p=>{lab.textContent=old;const nn=nearestNode(toM(p.coords.latitude,p.coords.longitude));go(nn.d<400?nn.n:undefined);if(nn.d>=400)toast("📍","Je bent niet in het centrum","We starten op een willekeurige plek.")},
     ()=>{lab.textContent=old;go()},{enableHighAccuracy:true,timeout:6000,maximumAge:60000})}
 $("solo").onclick=solo;$("again").onclick=()=>newRun({role:"f",seed:DAY*7919+3,start:R&&R.from});$("tohome").onclick=home;
 function openJoin(){$("home").hidden=true;$("join").hidden=false;$("name").value=save.name||"";$("jmsg").textContent=""}
