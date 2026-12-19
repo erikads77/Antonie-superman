@@ -591,11 +591,11 @@ function showClues(){
     clueMk.setLngLat(toLL(c)).addTo(map);if(fxOn)FX.setBeams([{x:c.x,y:c.y,color:"#ff3355",em:"👁️",big:true}]);junction()}}
 
 /* ---------- signalement: elke stop verraadt één kenmerk ---------- */
-function leak(){
+function leak(first){
   const open=[0,1,2,3].filter(i=>R.known[i]==null);if(!open.length)return;
   const i=open[Math.floor(Math.random()*open.length)],c=R.look[i];R.known[i]=c;showLook();
   if(R.multi)netSend({t:"ev",k:"look",n:KLEUR[c][0]+" "+LOOK[i][1],x:i,y:c});
-  feed("👀 Een getuige onthoudt je "+KLEUR[c][0]+" "+LOOK[i][1],true)}
+  feed(first?"📋 De jagers weten al één ding: je "+KLEUR[c][0]+" "+LOOK[i][1]:"👀 Een getuige onthoudt je "+KLEUR[c][0]+" "+LOOK[i][1],true)}
 function showLook(){
   const k=R.known,n=knownN();
   $("look").textContent=R.role==="f"?"👤 signalement: "+n+"/4 bekend":"👤 "+(n?k.map((v,i)=>v!=null?LOOK[i][0]+" "+KLEUR[v][2]:null).filter(Boolean).join(" · "):"signalement onbekend")}
@@ -771,6 +771,7 @@ function endMulti(m){
 /* ================= Stap ================= */
 function step(dt){
   R.t=R.multi?clamp((srvNow()-R.startAt)/1000,0,DUR):R.t+dt;
+  if(R.role==="f"&&!R.first&&R.t>1.5){R.first=1;leak(true)}   // de jagers starten met één kenmerk; even na GO, zodat iedereen al rijdt
   {const k=R.role==="h"?.5:1;R.hunger=Math.max(0,R.hunger-k*dt/72);R.sleep=Math.max(0,R.sleep-k*dt/150)}   // jagers krijgen half zo snel honger en slaap
   R.energy=Math.max(0,R.energy-dt);
   R.reveal-=dt;R.boosting=false;
