@@ -119,6 +119,9 @@ Zeist. Open het via GitHub Pages op `/zeist/` (via https, anders werkt GPS niet)
 - **Sirene**: jagers rijden sneller met de sirene aan, maar de tank is beperkt en de vluchter hoort een sirene al op
   ruim 400 meter. Een stille jager valt pas op 260 meter op.
 - **Meer jagers, meer geld**: per extra jager start de vluchter met €5 meer contant.
+- **Poppetjes**: burgers en de vluchter rijden op een scooter met vier duidelijke kleurvlakken (jas, helm, scooter,
+  rugzak). Jagers zijn wit, blauw en geel met een zwaailicht, en hebben een ring in hun spelerskleur. Boven je eigen
+  poppetje hangt een pijl. In de bus zie je een bus.
 - **Luchtfoto**: de schakelaar wisselt tussen luchtfoto met echte dakvormen (het hele speelveld) en een
   neonkaart met blokken.
 

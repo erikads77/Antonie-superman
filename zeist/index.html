@@ -27,6 +27,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 input{user-select:text;-webkit-user-select:text}
 #map{position:fixed;inset:0}
 #fx{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;mix-blend-mode:screen}
+#fx2{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
 .maplibregl-ctrl-attrib{background:rgba(6,9,20,.6)!important;color:#9ab!important;font:500 10px var(--body)!important}
 .maplibregl-ctrl-attrib a{color:#9ab!important}
 #touch{position:fixed;inset:0;touch-action:none;z-index:2}
@@ -146,6 +147,7 @@ ul.how{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap
 <body>
 <div id="map"></div>
 <canvas id="fx" hidden></canvas>
+<canvas id="fx2" hidden></canvas>
 <div id="touch" hidden></div>
 <div id="vig"></div><div id="sir"></div><div id="flash"></div>
 
@@ -808,7 +810,7 @@ function step(dt){
     if(live){const k=Math.min(1,dt*8);o.x+=(o.tx-o.x)*k;o.y+=(o.ty-o.y)*k}
     // de vluchter ziet er voor jagers uit als elke andere scooter: geen naam, alleen zijn echte kleuren, en pas binnen zichtafstand
     if(live&&(isF?dist(o,R)<VIS:shown(o,o.b))){
-      if(fxOn)FX.rider(id,isF?{x:o.x,y:o.y,h:o.h,color:o.bus?"#ffffff":NEUT,look:o.bus?null:lookHex(R.fugLook),boost:o.b,carry:!o.bus}:{x:o.x,y:o.y,h:o.h,color:o.c,boost:o.b,siren:o.b});
+      if(fxOn)FX.rider(id,isF?{x:o.x,y:o.y,h:o.h,color:o.bus?"#ffffff":NEUT,look:o.bus?null:lookHex(R.fugLook),bus:!!o.bus,boost:o.b,carry:!o.bus}:{x:o.x,y:o.y,h:o.h,color:o.c,boost:o.b,siren:o.b});
       if(!isF){if(!o.tag)o.tag=new maplibregl.Marker({element:el("tag"),anchor:"bottom"});o.tag.getElement().textContent=o.n;o.tag.setLngLat(toLL(o)).addTo(map)}
       else if(o.tag){o.tag.remove();o.tag=null}}
     else{o.tag&&o.tag.remove();fxOn&&FX.dropRider(id)}}
@@ -819,7 +821,7 @@ function step(dt){
 
   camB+=angDiff(R.h,camB)*Math.min(1,dt*3.6);
   map.jumpTo({center:toLL(R),bearing:camB,pitch:R.boosting?67:64,zoom:R.bus?16.1:16.7-(R.boosting?.15:0)});
-  if(fxOn){FX.focus(R.x,R.y);FX.rider("me",{x:R.x,y:R.y,h:R.h,color:R.bus?"#ffffff":R.role==="f"?"#ff4fa3":"#3df2ff",look:R.role==="f"&&!R.bus?lookHex(R.look):null,boost:R.boosting||!!R.bus||R.energy>0,siren:R.role==="h"&&R.boosting,carry:R.role==="f"&&!R.bus})}
+  if(fxOn){FX.focus(R.x,R.y);FX.rider("me",{x:R.x,y:R.y,h:R.h,color:R.bus?"#ffffff":R.role==="f"?"#ff4fa3":"#3df2ff",look:R.role==="f"&&!R.bus?lookHex(R.look):null,bus:!!R.bus,boost:R.boosting||!!R.bus||R.energy>0,siren:R.role==="h"&&R.boosting,carry:R.role==="f"&&!R.bus})}
   else{meMk.setLngLat(toLL(R));meMk.getElement().style.rotate=(angDiff(R.h,camB)-45)+"deg"}
   hud(dt);
   if(R.multi&&(R.sendT=(R.sendT||0)-dt)<=0){R.sendT=.14;netSend({t:"p",x:R.x,y:R.y,h:R.h,b:R.boosting?1:0,bus:R.bus?1:0,v:R.role==="h"||R.spotted||R.reveal>0?1:0})}
