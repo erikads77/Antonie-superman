@@ -297,6 +297,7 @@ const LINES=D.bus.map(l=>({ref:l[0],a:l[1],b:l[2],stops:l[3]}));
 const POLICE=POIS.find(p=>p.t==="p"),HALL=POIS.find(p=>p.t==="t");
 const FOOD_F=field(POIS.filter(p=>p.t==="f").map(p=>p.node)),HOTEL_F=field(POIS.filter(p=>p.t==="h").map(p=>p.node));
 const POLICE_F=fieldTo(POLICE.node);
+const SLEEP=15;   // tellen in bed: vooraf betalen, dus wie pint ligt 15 tellen op een bekend adres
 const PRICE={eat:8,sleep:20,drink:3,gas:6,tune:10,bus:3};
 
 /* ================= Geluid ================= */
@@ -500,7 +501,7 @@ function newRun(o){
   mode="count";
   const startAt=o.multi?net.startAt:srvNow()+3200;R.startAt=startAt;
   const C=$("count");C.hidden=false;let shown=-1;
-  toast(o.role==="f"?"🏃":"🚓",o.role==="f"?"Jij bent de VLUCHTER":"Jij bent JAGER",o.role==="f"?"Je hebt €"+R.cash+" contant. Elke 30 s zien de jagers je even.":"De vluchter krijgt 6 seconden voorsprong. Volg de aanwijzingen.");
+  toast(o.role==="f"?"🏃":"🚓",o.role==="f"?"Jij bent de VLUCHTER":"Jij bent JAGER",o.role==="f"?"Je hebt €"+R.cash+" contant, een hotel kost €"+PRICE.sleep+" vooraf. Elke 30 s zien de jagers je even.":"De vluchter krijgt 6 seconden voorsprong. Volg de aanwijzingen.");
   const iv=setInterval(()=>{
     if(!R||R.startAt!==startAt||mode!=="count"){clearInterval(iv);C.hidden=true;return}
     const left=Math.ceil((startAt-srvNow())/1000);
@@ -600,7 +601,7 @@ const isPin=k=>R.role==="f"&&R.cash<PRICE[k];
 const ACT={
   f:p=>R.hunger<.85&&{label:p.em+" Eten · "+p.name,k:"eat",go:()=>busy("eat",2.5,p)},
   s:p=>R.energy<=0&&{label:"🥤 Energiedrank · "+p.name,k:"drink",go:()=>{pay("drink",p);R.energy=10;R.hunger=Math.min(1,R.hunger+.12);toast("🥤","Energiedrank","10 seconden extra snel.");chord([659,880,1175]);burst("#8dff6a")}},
-  h:p=>R.sleep<.85&&{label:"🏨 Slapen · "+p.name,k:"sleep",go:()=>busy("sleep",5,p)},
+  h:p=>R.sleep<.85&&{label:"🏨 Slapen · "+p.name,k:"sleep",sub:R.role==="f"?(R.cash>=PRICE.sleep?"€"+PRICE.sleep+" contant vooraf · ":"💳 pinnen: ze weten waar je ligt · ")+SLEEP+" tellen":SLEEP+" tellen",go:()=>busy("sleep",SLEEP,p)},
   g:p=>R.boost<.9&&{label:"⛽ Tanken · "+p.name,k:"gas",go:()=>{pay("gas",p);R.boost=1;toast("⛽","Vol getankt",p.name+": turbo op 100%.");chord([523,784]);burst("#ffd84d")}},
   b:p=>!R.cd["b"+p.node]&&R.tune<1.17&&{label:"🔧 Tunen · "+p.name,k:"tune",go:()=>{pay("tune",p);R.cd["b"+p.node]=1;R.tune+=.06;toast("🔧","Scooter getuned",p.name+": 6% sneller.");chord([659,988]);burst("#b48cff")}},
   p:p=>R.role==="h"&&!(R.cd.scan>R.t)&&{label:"🚓 Opsporing aanvragen",sub:"De politie zoekt de vluchter",go:()=>{R.cd.scan=R.t+40;netSend({t:"ev",k:"scan",n:"",x:0,y:0});toast("🚓","Opsporing aangevraagd","De politie zoekt de vluchter voor je.")}},
@@ -613,6 +614,7 @@ let actKey="";
 function updateActs(){
   const box=$("acts");
   if(R.bus){const k="bus"+(R.bus.exit?1:0);if(actKey!==k){actKey=k;box.textContent="";const b=document.createElement("button");b.className="out";b.textContent=R.bus.exit?"✓ Je stapt uit bij de volgende halte":"🛑 UITSTAPPEN bij de volgende halte";b.onpointerdown=e=>{e.preventDefault();R.bus.exit=true;tone(600,.08)};box.append(b)}return}
+  if(R.busy&&R.busy.k==="sleep"){if(actKey!=="bed"){actKey="bed";box.textContent="";const b=document.createElement("button");b.className="out";b.textContent="🏃 UIT BED SPRINGEN";b.onpointerdown=e=>{e.preventDefault();wake()};box.append(b)}return}
   if(R.busy||R.hold>0){if(actKey){actKey="";box.textContent=""}return}
   const list=[];
   for(const p of PLACES.concat(cash)){if(Math.min(Math.hypot(p.x-R.x,p.y-R.y),Math.hypot(nx(p.node)-R.x,ny(p.node)-R.y))>66)continue;const a=ACT[p.t]&&ACT[p.t](p);if(a)list.push({a,pr:PRIO[p.t]+(p.t==="f"?(1-R.hunger)*4:p.t==="h"?(1-R.sleep)*5:0)})}
@@ -628,6 +630,11 @@ function busy(k,dur,p){
   R.busy={k,t:dur,dur,p};R.v=0;
   $("busy").hidden=false;$("busy").firstElementChild.textContent=k==="eat"?p.em+" Eten bij "+p.name:"😴 Slapen in "+p.name;
   pay(k,p)}
+// eerder opstaan kan altijd; je houdt de rust die je al had, je geld ben je kwijt
+function wake(){
+  if(!R.busy||R.busy.k!=="sleep")return;
+  const f=1-R.busy.t/R.busy.dur;R.sleep+=(1-R.sleep)*f;R.busy=null;$("busy").hidden=true;actKey="";
+  feed("🏃 Je springt uit bed, "+Math.round(f*100)+"% uitgerust",true);tone(300,.1,"triangle",.06)}
 function busyDone(){
   const{k}=R.busy;R.busy=null;$("busy").hidden=true;
   if(k==="pv")return;
