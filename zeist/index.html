@@ -554,8 +554,10 @@ function arrest(sus){
 
 /* ---------- sporen en aanwijzingen ---------- */
 const CLUE={eat:n=>"💳 De vluchter pinde bij "+n,sleep:n=>"💳 De vluchter pinde in "+n,bus:n=>"💳 De vluchter checkte in op lijn "+n,drink:n=>"💳 De vluchter pinde bij "+n,gas:n=>"💳 De vluchter pinde bij "+n,tune:n=>"💳 De vluchter pinde bij "+n,
-  bag:n=>"🚨 Alarm: geldtas gestolen op de "+n,ping:n=>"📡 Gezien op de "+n,scan:n=>"🚓 Opsporing: gezien op de "+n,id:()=>"🏛️ Nieuwe identiteit: het signalement vervalt"};
-const SELF={ping:"Je bent gezien op de ",scan:"Opsporing! Gezien op de ",bag:"Alarm! Ze weten dat je op de "};
+  bag:n=>"🚨 Alarm: geldtas gestolen "+op(n),ping:n=>"📡 Gezien "+op(n),scan:n=>"🚓 Opsporing: gezien "+op(n),id:()=>"🏛️ Nieuwe identiteit: het signalement vervalt"};
+const SELF={ping:"Je bent gezien ",scan:"Opsporing! Gezien ",bag:"Alarm! Ze weten dat je "};
+// "op de Slotlaan", maar "op De Heuvel" en "in een zijstraat"
+const op=n=>n==="een zijstraat"?"in een zijstraat":/^(de|het|den|'t) /i.test(n)?"op "+n:"op de "+n;
 function feed(text,red){const f=$("feed"),d=el(red?"red":"");d.textContent=text;f.prepend(d);while(f.children.length>2)f.lastChild.remove();if(f.children[1])f.children[1].classList.add("old");setTimeout(()=>d.classList.add("old"),6000)}
 // De vluchter laat een spoor achter. Jagers krijgen meteen de naam van de plek; het punt op de kaart volgt pas
 // zeven tellen later. Wie Zeist kent, is er dus eerder.
@@ -563,7 +565,7 @@ function emitClue(k,name){
   R.reveal=2.5;
   if(R.multi)netSend({t:"ev",k,n:name,x:Math.round(R.x),y:Math.round(R.y)});
   else for(const b of bots){b.goal=R.node;b.hot=5}
-  feed("👁️ "+(SELF[k]?SELF[k]+name+(k==="bag"?" bent":""):"Je pinbetaling bij "+name+" is gezien"),true);
+  feed("👁️ "+(SELF[k]?SELF[k]+op(name)+(k==="bag"?" bent":""):"Je pinbetaling bij "+name+" is gezien"),true);
   tone(180,.25,"sawtooth",.05,-60)}
 function gotClue(m){
   if(m.k==="look"){const i=m.x|0,c=m.y|0;if(!LOOK[i]||!KLEUR[c])return;R.known[i]=c;showLook();feed("👀 Getuige: de vluchter heeft een "+KLEUR[c][0]+" "+LOOK[i][1]);tone(740,.1,"triangle",.05);return}
@@ -843,7 +845,7 @@ function caught(){
   $("epill").textContent="Jacht #"+DAY+" · "+bots.length+" jagers";
   $("etitle").textContent=sec>=150?"Legendarisch ontsnapt":sec>=90?"Knap gevlucht":sec>=45?"Gepakt!":"Dat ging snel…";
   $("big").textContent=fmtT(sec);
-  $("eline").textContent=(sec>prev&&prev?"Nieuw record vandaag. ":"")+`Gepakt op de ${streetOf(R.node)}. ${R.stats.eat}× gegeten, ${R.stats.sleep}× geslapen, ${R.stats.bus}× de bus, ${R.stats.pin}× gepind.`;
+  $("eline").textContent=(sec>prev&&prev?"Nieuw record vandaag. ":"")+`Gepakt ${op(streetOf(R.node))}. ${R.stats.eat}× gegeten, ${R.stats.sleep}× geslapen, ${R.stats.bus}× de bus, ${R.stats.pin}× gepind.`;
   $("end").hidden=false}
 function shareText(){const sec=Math.floor(R.t);return`ZEIST RUSH #${DAY} 🏃\n${fmtT(sec)} ontsnapt aan ${bots.length} jagers\n🍔×${R.stats.eat} 😴×${R.stats.sleep} 🚌×${R.stats.bus} 💳×${R.stats.pin}\nBlijf jij langer uit handen?`}
 async function share(text,url,btn){
