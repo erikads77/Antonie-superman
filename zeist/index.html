@@ -103,6 +103,9 @@ ul.how{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap
 #acts{position:absolute;left:10px;right:10px;bottom:calc(var(--sb) + 116px);display:flex;gap:8px;justify-content:center}
 #acts button{flex:1;max-width:280px;padding:12px 8px;border-radius:16px;background:linear-gradient(120deg,#ffd84d,#ff8a3d);color:#1a0d00;font-weight:800;font-size:.84rem;line-height:1.25;box-shadow:0 6px 30px rgba(255,180,60,.5);animation:pop .25s;overflow:hidden}
 #acts button small{display:block;font-weight:700;font-size:.72rem;opacity:.8}
+#acts .split{flex:1;max-width:280px;display:flex;gap:4px}
+#acts .split button:first-child{flex:1;max-width:none;border-radius:16px 6px 6px 16px}
+#acts .split button.alt{flex:0 0 62px;padding:8px 4px;border-radius:6px 16px 16px 6px;font-size:.74rem;background:linear-gradient(120deg,#ff8a8a,#ff3355);color:#fff;box-shadow:0 6px 30px rgba(255,51,85,.4)}
 #acts button.pin{background:linear-gradient(120deg,#ff8a8a,#ff3355);color:#fff}
 #acts button.bus{background:linear-gradient(120deg,#3df2ff,#7a5cff);color:#04101c;box-shadow:0 6px 30px rgba(61,242,255,.5)}
 #acts button.out{background:linear-gradient(120deg,#ff4fa3,#ff3355);color:#fff;padding:16px 8px}
@@ -601,7 +604,7 @@ function showLook(){
 function pay(k,p){
   if(R.role!=="f")return;
   const cost=PRICE[k];
-  if(R.cash>=cost)R.cash-=cost;else{R.stats.pin++;emitClue(k,k==="bus"?p:p.name)}
+  if(R.cash>=cost&&!R.pinNext)R.cash-=cost;else{R.stats.pin++;emitClue(k,k==="bus"?p:p.name)}   // pinNext: de speler koos zelf voor pinnen
   leak()}
 const payTxt=k=>R.role!=="f"?"":R.cash>=PRICE[k]?"€"+PRICE[k]+" contant, geen spoor":"💳 pinnen: de jagers zien het";
 const isPin=k=>R.role==="f"&&R.cash<PRICE[k];
@@ -633,7 +636,11 @@ function updateActs(){
   for(const q of top){const a=q.a,b=document.createElement("button"),s=document.createElement("small");
     b.textContent=a.label;s.textContent=a.sub||(a.k?payTxt(a.k):"");if(s.textContent)b.append(s);
     b.className=a.bus?"bus":(a.pin||(a.k&&isPin(a.k)))?"pin":"";
-    b.onpointerdown=e=>{e.preventDefault();actKey="";box.textContent="";a.go()};box.append(b)}
+    b.onpointerdown=e=>{e.preventDefault();actKey="";box.textContent="";R.pinNext=false;a.go()};
+    // genoeg contant? Dan mag je ook kiezen voor pinnen, om je cash te sparen (bijvoorbeeld voor het hotel)
+    if(a.k&&R.role==="f"&&!isPin(a.k)){const w=document.createElement("div"),c=document.createElement("button");w.className="split";c.className="alt";c.innerHTML="💳<small>pin</small>";
+      c.onpointerdown=e=>{e.preventDefault();actKey="";box.textContent="";R.pinNext=true;a.go()};w.append(b,c);box.append(w)}
+    else box.append(b)}
   if(top.length)tone(990,.05,"triangle",.04)}
 function busy(k,dur,p){
   R.busy={k,t:dur,dur,p};R.v=0;
