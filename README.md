@@ -94,6 +94,9 @@ In de map `zeist/` staat een tweede, losstaand spel: **Zeist Rush**, een achterv
 Zeist. Open het via GitHub Pages op `/zeist/` (via https, anders werkt GPS niet). Lokaal: `python3 -m http.server` in
 `zeist/` en dan `http://localhost:8000`.
 
+- **Speelveld**: alleen het centrum, ongeveer 1,4 bij 1,6 km: van Slot Zeist via Het Rond (gemeentehuis en
+  politiebureau), de Slotlaan, het Emmaplein en het Wilhelminapark tot het busstation. Buiten de lichtende rand kun je
+  niet komen, dus je komt elkaar ook echt tegen.
 - **Rollen**: één speler is de vluchter, de rest jaagt. Solo vlucht je voor jagers die het spel bestuurt; met vrienden
   speel je live in een kamer met een code van vier letters (2 tot 8 spelers, om de beurt vluchter, ronde van 3 minuten).
 - **Rijden**: je rijdt vanzelf over de weg. Tik ◀ ▲ ▶ vóór een kruising, ↩ om te keren.
@@ -114,9 +117,9 @@ Zeist. Open het via GitHub Pages op `/zeist/` (via https, anders werkt GPS niet)
   jagers net zo uit, dus een jager moet zelf op ARRESTEER drukken. Houdt hij een burger aan, dan staat hij zes tellen
   stil en hoort iedereen het. Solo vergissen de jagers van het spel zich ook, vaker naarmate ze minder van je weten.
 - **Sirene**: jagers rijden sneller met de sirene aan, maar de tank is beperkt en de vluchter hoort een sirene al op
-  ruim 500 meter. Een stille jager valt pas op 260 meter op.
+  ruim 400 meter. Een stille jager valt pas op 260 meter op.
 - **Meer jagers, meer geld**: per extra jager start de vluchter met €5 meer contant.
-- **Luchtfoto**: de schakelaar wisselt tussen luchtfoto met echte dakvormen (centrum en bekende plekken) en een
+- **Luchtfoto**: de schakelaar wisselt tussen luchtfoto met echte dakvormen (het hele speelveld) en een
   neonkaart met blokken.
 
 Bestanden: `index.html` (spel), `fx.js` (3D-effecten en gebouwen), `data.js` (stratennet, zaken, buslijnen),

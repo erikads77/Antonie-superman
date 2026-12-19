@@ -141,6 +141,50 @@ stops={nid[v]:n for v,n in stopname.items()}
 print('bus',[(l[0],l[1],l[2],len(l[3])) for l in bus],len(stops))
 print('nodes',len(nodes),'edges',len(edges),'pois',len(pois),collections.Counter(p[0] for p in pois))
 out={'nodes':[c for n in nodes for c in n],'edges':edges,'names':names,'pois':pois,'bus':bus,'stops':stops}
-s='// Stratennet en plekken van Zeist, afgeleid van OpenStreetMap (© OpenStreetMap-bijdragers, ODbL).\n// Gemaakt met een script; coördinaten in meters ten opzichte van 52.0865, 5.2450.\nwindow.ZDATA='+json.dumps(out,ensure_ascii=False,separators=(',',':'))+';\n'
+
+# ---- speelveld: alleen het centrum, van het Slot tot het busstation ----
+# Klein veld, zodat vluchter en jagers elkaar ook echt tegenkomen.
+AREA=(-950,480,-1000,620)   # x0,x1,y0,y1 in meters
+def crop(o,A):
+    N=o['nodes'];n=len(N)//2
+    ins=lambda i:A[0]<=N[2*i]<=A[1] and A[2]<=N[2*i+1]<=A[3]
+    E=[e for e in o['edges'] if ins(e[0]) and ins(e[1])]
+    cut={v for e in o['edges'] if ins(e[0])!=ins(e[1]) for v in e[:2]}
+    keepn={p[3] for p in o['pois']}|{int(k) for k in o['stops']}
+    # doodlopende stompjes die door het afsnijden zijn ontstaan weghalen
+    while True:
+        deg=collections.Counter(v for e in E for v in e[:2])
+        dead={v for v in cut if deg[v]==1 and v not in keepn}
+        if not dead: break
+        for e in E:
+            if e[0] in dead or e[1] in dead: cut.update(e[:2])
+        E=[e for e in E if e[0] not in dead and e[1] not in dead]
+    # grootste samenhangende deel
+    adj=collections.defaultdict(set)
+    for e in E: adj[e[0]].add(e[1]);adj[e[1]].add(e[0])
+    best=set();seen=set()
+    for v in list(adj):
+        if v in seen: continue
+        comp={v};st=[v]
+        while st:
+            for w in adj[st.pop()]:
+                if w not in comp: comp.add(w);st.append(w)
+        seen|=comp
+        if len(comp)>len(best): best=comp
+    idx={v:i for i,v in enumerate(sorted(best))}
+    E=[[idx[e[0]],idx[e[1]]]+e[2:] for e in E if e[0] in best]
+    used=sorted({e[3] for e in E});ni={v:i for i,v in enumerate(used)}
+    for e in E: e[3]=ni[e[3]]
+    P=[p[:3]+[idx[p[3]]]+p[4:] for p in o['pois'] if p[3] in idx and A[0]-60<=p[4]<=A[1]+60 and A[2]-60<=p[5]<=A[3]+60]
+    S={idx[int(k)]:v for k,v in o['stops'].items() if int(k) in idx}
+    B=[]
+    for ref,a,b,seq in o['bus']:
+        q=[idx[v] for v in seq if v in idx]
+        if len(q)>=2: B.append([ref,a,b,q])
+    S={k:v for k,v in S.items() if any(k in l[3] for l in B)}
+    return {'area':list(A),'nodes':[c for v in sorted(best) for c in (N[2*v],N[2*v+1])],'edges':E,'names':[o['names'][i] for i in used],'pois':P,'bus':B,'stops':S}
+out=crop(out,AREA)
+print('centrum: nodes',len(out['nodes'])//2,'edges',len(out['edges']),'pois',collections.Counter(p[0] for p in out['pois']),'bus',[(l[0],[out['stops'][v] for v in l[3]]) for l in out['bus']])
+s='// Stratennet en plekken van het centrum van Zeist, afgeleid van OpenStreetMap (© OpenStreetMap-bijdragers, ODbL).\n// Gemaakt met een script; coördinaten in meters ten opzichte van 52.0865, 5.2450.\nwindow.ZDATA='+json.dumps(out,ensure_ascii=False,separators=(',',':'))+';\n'
 s=s.replace('Diebergen','Driebergen')   # tikfout in de OSM-bron
 open('/home/user/Antonie-superman/zeist/data.js','w').write(s);print(len(s.encode()))
