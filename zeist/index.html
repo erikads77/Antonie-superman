@@ -4,630 +4,897 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Zeist Rush</title>
-<meta name="description" content="Vlieg met je drone door 3D-Zeist, pak de drops en blijf de Slotgeest voor. Elke dag een nieuwe route.">
+<meta name="description" content="Achtervolging door het echte Zeist. Eén vluchter, de rest jaagt. Eet bij echte snackbars, slaap in hotels, vlucht met de bus.">
 <meta name="theme-color" content="#060914">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.0.0/dist/maplibre-gl.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;900&family=Manrope:wght@500;700;800&display=swap">
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
 <style>
-/* Eén wereld: Zeist bij nacht in neon. De kaart is het spel, de UI zweeft erboven. */
+/* Eén wereld: Zeist bij nacht. De kaart is het spel, de UI zweeft erboven. */
 :root{
   color-scheme:dark;
   --bg:#060914; --ink:#eaf2ff; --muted:#93a4c8;
   --cyan:#3df2ff; --pink:#ff4fa3; --gold:#ffd84d; --lime:#8dff6a; --danger:#ff3355;
-  --glass:rgba(8,12,28,.72); --line:rgba(120,160,255,.22);
+  --glass:rgba(8,12,28,.74); --line:rgba(120,160,255,.24);
   --display:"Unbounded","Arial Black",system-ui,sans-serif;
   --body:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
   --st:env(safe-area-inset-top,0px); --sb:env(safe-area-inset-bottom,0px);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-weight:700;overflow:hidden;overscroll-behavior:none}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-weight:700;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
 [hidden]{display:none!important}
 button{font:inherit;color:inherit;border:0;cursor:pointer}
+input{user-select:text;-webkit-user-select:text}
 #map{position:fixed;inset:0}
+#fx{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;mix-blend-mode:screen}
 .maplibregl-ctrl-attrib{background:rgba(6,9,20,.6)!important;color:#9ab!important;font:500 10px var(--body)!important}
 .maplibregl-ctrl-attrib a{color:#9ab!important}
 #touch{position:fixed;inset:0;touch-action:none;z-index:2}
 
 /* ---------- schermen ---------- */
-.screen{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
-  padding:calc(var(--st) + 20px) 18px calc(var(--sb) + 30px);
-  background:linear-gradient(180deg,rgba(6,9,20,.55) 0%,rgba(6,9,20,0) 30%,rgba(6,9,20,.25) 55%,rgba(6,9,20,.94) 100%)}
-.card{width:min(440px,100%);display:flex;flex-direction:column;gap:12px}
-.logo{position:absolute;top:calc(var(--st) + 7vh);left:0;right:0;text-align:center;pointer-events:none}
-.logo h1{font-family:var(--display);font-weight:900;font-size:clamp(2.6rem,13vw,5rem);line-height:.9;margin:0;letter-spacing:-.03em;
+.screen{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;overflow-y:auto;
+  padding:calc(var(--st) + 20px) 18px calc(var(--sb) + 26px);
+  background:linear-gradient(180deg,rgba(6,9,20,.55) 0%,rgba(6,9,20,0) 28%,rgba(6,9,20,.3) 50%,rgba(6,9,20,.95) 100%)}
+.card{width:min(440px,100%);display:flex;flex-direction:column;gap:10px}
+.logo{position:absolute;top:calc(var(--st) + 4vh);left:0;right:0;text-align:center;pointer-events:none}
+.logo h1{font-family:var(--display);font-weight:900;font-size:clamp(2.2rem,11vw,4.4rem);line-height:.9;margin:8px 0 0;letter-spacing:-.03em;
   color:#fff;text-shadow:0 0 22px rgba(61,242,255,.75),0 0 60px rgba(255,79,163,.6)}
-.logo h1 span{display:block;color:var(--cyan)}
-.logo p{margin:12px 0 0;font-size:.95rem;color:var(--ink);text-shadow:0 1px 10px #000}
-.pill{display:inline-block;padding:5px 12px;border-radius:99px;background:var(--glass);border:1px solid var(--line);font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;backdrop-filter:blur(8px)}
-.btn{display:flex;align-items:center;gap:14px;width:100%;padding:16px 18px;border-radius:18px;text-align:left;
+.logo h1 span{display:block;color:var(--pink)}
+.logo p{margin:10px 0 0;font-size:.95rem;text-shadow:0 1px 10px #000}
+.pill{display:inline-block;align-self:flex-start;padding:5px 12px;border-radius:99px;background:var(--glass);border:1px solid var(--line);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;backdrop-filter:blur(8px)}
+.btn{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border-radius:18px;text-align:left;
   background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(10px);transition:transform .12s}
 .btn:active{transform:scale(.97)}
-.btn b{font-family:var(--display);font-weight:600;font-size:1.02rem;display:block}
+.btn b{font-family:var(--display);font-weight:600;font-size:1rem;display:block}
 .btn small{color:var(--muted);font-weight:500;font-size:.8rem}
-.btn .em{font-size:1.9rem;line-height:1}
+.btn .em{font-size:1.8rem;line-height:1}
 .btn.primary{background:linear-gradient(120deg,#12d6e6,#7a5cff 55%,#ff4fa3);border:0;color:#04101c;box-shadow:0 10px 40px rgba(61,242,255,.35)}
-.btn.primary small{color:rgba(4,16,28,.75);font-weight:700}
-.row{display:flex;gap:10px}
-.row>*{flex:1}
-.mini{padding:11px 12px;border-radius:14px;background:var(--glass);border:1px solid var(--line);font-size:.8rem;text-align:center;backdrop-filter:blur(10px)}
-.mini b{display:block;font-family:var(--display);font-size:1rem;color:var(--gold)}
-.toggle{justify-content:space-between;padding:12px 16px;font-size:.85rem}
+.btn.primary small{color:rgba(4,16,28,.78);font-weight:700}
+.btn.center{justify-content:center;text-align:center}
+.btn:disabled{filter:grayscale(1) brightness(.6);box-shadow:none}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.mini{padding:10px 8px;border-radius:14px;background:var(--glass);border:1px solid var(--line);font-size:.74rem;text-align:center;backdrop-filter:blur(10px);font-weight:500}
+.mini b{display:block;font-family:var(--display);font-size:.95rem;color:var(--gold)}
+.toggle{justify-content:space-between;padding:11px 14px;font-size:.82rem}
 .toggle i{width:44px;height:26px;border-radius:99px;background:#26304f;position:relative;flex:none;transition:.2s}
 .toggle i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
 .toggle[aria-pressed=true] i{background:var(--cyan)}
 .toggle[aria-pressed=true] i::after{left:21px}
-#challenge{border-color:var(--pink);box-shadow:0 0 30px rgba(255,79,163,.35);padding:12px 16px;border-radius:16px;background:var(--glass);font-size:.9rem;backdrop-filter:blur(10px)}
-#challenge b{color:var(--pink)}
+.panel{background:var(--glass);border:1px solid var(--line);border-radius:22px;padding:18px;backdrop-filter:blur(14px);display:flex;flex-direction:column;gap:10px}
+.panel h2{font-family:var(--display);font-weight:900;margin:0;font-size:1.3rem}
+.panel p{margin:0;color:var(--muted);font-weight:500;font-size:.88rem}
+.field{width:100%;min-width:0;padding:13px 14px;border-radius:14px;border:1px solid var(--line);background:#0b1024;color:var(--ink);font:700 1rem var(--body)}
+#code{font-family:var(--display);font-size:2.6rem;letter-spacing:.2em;color:var(--gold);text-align:center;text-shadow:0 0 30px rgba(255,216,77,.5)}
+#plist{display:flex;flex-direction:column;gap:6px}
+#plist div{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;background:#0d1430;font-size:.92rem}
+#plist i{width:12px;height:12px;border-radius:50%;flex:none}
+#plist em{margin-left:auto;font-style:normal;font-family:var(--display);font-size:.8rem;color:var(--gold)}
+#big{font-family:var(--display);font-weight:900;font-size:3rem;line-height:1;color:var(--gold);text-shadow:0 0 30px rgba(255,216,77,.5)}
+ul.how{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px;font-size:.82rem;font-weight:500;color:#cfdcff}
 
 /* ---------- HUD ---------- */
-#hud{position:fixed;inset:0;z-index:5;pointer-events:none;padding:calc(var(--st) + 10px) 12px calc(var(--sb) + 14px)}
+#hud{position:fixed;inset:0;z-index:5;pointer-events:none;padding:calc(var(--st) + 10px) 10px calc(var(--sb) + 12px)}
+#hud button{pointer-events:auto}
 .top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
-.stat{background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:7px 12px;backdrop-filter:blur(8px);min-width:86px}
-.stat small{display:block;font-size:.62rem;letter-spacing:.1em;color:var(--muted);text-transform:uppercase}
-.stat b{font-family:var(--display);font-size:1.25rem;font-variant-numeric:tabular-nums}
-#time.low b{color:var(--danger);animation:pulse .5s infinite alternate}
-@keyframes pulse{to{transform:scale(1.12)}}
-#nav{position:absolute;left:50%;top:calc(var(--st) + 74px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;
-  background:var(--glass);border:1px solid var(--line);border-radius:99px;padding:6px 16px 6px 8px;backdrop-filter:blur(8px);max-width:92vw}
-#arrow{width:38px;height:38px;flex:none;border-radius:50%;background:rgba(61,242,255,.14);display:grid;place-items:center;transition:transform .08s linear}
-#arrow svg{width:22px;height:22px;filter:drop-shadow(0 0 6px var(--cyan))}
-#nav div{line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#nav b{font-size:.92rem} #nav small{color:var(--cyan);font-size:.78rem;display:block}
-#pips{display:flex;gap:4px;margin-top:6px}
-#pips i{width:11px;height:11px;border-radius:3px;background:#2a3355}
-#pips i.on{background:var(--lime);box-shadow:0 0 8px var(--lime)}
-#pips i.gold{background:var(--gold);box-shadow:0 0 8px var(--gold)}
-#pips i.cur{outline:2px solid var(--cyan)}
-#combo{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%);font-family:var(--display);font-weight:900;font-size:2.4rem;color:var(--gold);
-  text-shadow:0 0 20px rgba(255,216,77,.8);opacity:0;transition:opacity .25s}
-#combo.show{opacity:1}
-#combo.bump{animation:bump .22s}
-@keyframes bump{50%{transform:translate(-50%,-50%) scale(1.35)}}
-#boostwrap{position:absolute;right:14px;bottom:calc(var(--sb) + 26px);display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:auto}
-#boost{width:86px;height:86px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8ac4,#ff2e8f 60%,#a3155c);font-family:var(--display);font-size:.72rem;color:#fff;
-  box-shadow:0 0 0 4px rgba(255,79,163,.25),0 8px 30px rgba(255,46,143,.55);touch-action:none;user-select:none}
-#boost.on{transform:scale(.92);box-shadow:0 0 0 8px rgba(255,79,163,.4),0 0 50px rgba(255,46,143,.9)}
-#bar{width:86px;height:8px;border-radius:9px;background:#1d2440;overflow:hidden}
-#bar i{display:block;height:100%;width:50%;background:linear-gradient(90deg,var(--pink),var(--gold))}
-#hint{position:absolute;left:14px;bottom:calc(var(--sb) + 40px);background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:.82rem;max-width:56vw;transition:opacity .6s}
-#ghostwarn{position:absolute;left:50%;bottom:calc(var(--sb) + 150px);transform:translateX(-50%);font-family:var(--display);font-size:.8rem;color:#fff;background:rgba(255,51,85,.85);
-  padding:6px 14px;border-radius:99px;opacity:0;transition:opacity .2s;white-space:nowrap}
+.stat{background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:7px 12px;backdrop-filter:blur(8px)}
+.stat small{display:block;font-size:.62rem;letter-spacing:.1em;text-transform:uppercase}
+.stat b{font-family:var(--display);font-size:1.3rem;font-variant-numeric:tabular-nums}
+#role.f small{color:var(--pink)} #role.h small{color:var(--cyan)}
+#cash{display:block;font-family:var(--display);font-size:.8rem;color:var(--gold);margin-top:2px}
+#look{display:block;font-size:.66rem;line-height:1.25;color:#cfdcff;margin-top:2px;max-width:172px}
+#needs{display:flex;flex-direction:column;gap:5px;min-width:128px}
+.need{display:flex;align-items:center;gap:6px;font-size:.9rem}
+.need u{flex:1;height:9px;border-radius:9px;background:#1d2440;overflow:hidden;display:block}
+.need u i{display:block;height:100%;border-radius:9px;background:var(--lime)}
+.need.low u i{background:var(--danger)} .need.low{animation:blink .5s infinite alternate}
+#nb i{background:linear-gradient(90deg,var(--pink),var(--gold))}
+@keyframes blink{to{opacity:.45}}
+#feed{position:absolute;left:10px;right:10px;top:calc(var(--st) + 96px);display:flex;flex-direction:column;align-items:center;gap:5px}
+#feed div{background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:6px 12px;font-size:.82rem;backdrop-filter:blur(8px);max-width:100%;animation:drop .3s}
+#feed div.red{border-color:var(--danger);color:#ffd0d8}
+#feed div.old{opacity:.5}
+@keyframes drop{from{transform:translateY(-10px);opacity:0}}
+#threat{position:absolute;left:50%;top:calc(var(--st) + 178px);transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:var(--glass);border:1px solid var(--line);
+  border-radius:99px;padding:5px 14px 5px 6px;font-size:.8rem;backdrop-filter:blur(8px);white-space:nowrap}
+#threat span{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.1);transition:transform .1s linear}
+#threat.red{border-color:var(--danger);color:#ffd0d8}
+#street{position:absolute;left:50%;bottom:calc(var(--sb) + 176px);transform:translateX(-50%);font-size:.78rem;color:#cfe3ff;text-shadow:0 1px 6px #000;white-space:nowrap}
+#acts{position:absolute;left:10px;right:10px;bottom:calc(var(--sb) + 116px);display:flex;gap:8px;justify-content:center}
+#acts button{flex:1;max-width:280px;padding:12px 8px;border-radius:16px;background:linear-gradient(120deg,#ffd84d,#ff8a3d);color:#1a0d00;font-weight:800;font-size:.84rem;line-height:1.25;box-shadow:0 6px 30px rgba(255,180,60,.5);animation:pop .25s;overflow:hidden}
+#acts button small{display:block;font-weight:700;font-size:.72rem;opacity:.8}
+#acts button.pin{background:linear-gradient(120deg,#ff8a8a,#ff3355);color:#fff}
+#acts button.bus{background:linear-gradient(120deg,#3df2ff,#7a5cff);color:#04101c;box-shadow:0 6px 30px rgba(61,242,255,.5)}
+#acts button.out{background:linear-gradient(120deg,#ff4fa3,#ff3355);color:#fff;padding:16px 8px}
+@keyframes pop{from{transform:scale(.7)}}
+#ctl{position:absolute;left:10px;right:10px;bottom:calc(var(--sb) + 12px);display:flex;gap:8px;align-items:flex-end}
+.tb{flex:1;height:92px;border-radius:20px;background:var(--glass);border:2px solid var(--line);font-size:2rem;backdrop-filter:blur(8px);color:#fff;touch-action:none}
+.tb.off{opacity:.3}
+.tb.on{background:rgba(61,242,255,.3);border-color:var(--cyan)}
+.tb.hint{border-color:var(--gold);box-shadow:0 0 0 0 rgba(255,216,77,.7);animation:hint 1s infinite}
+@keyframes hint{to{box-shadow:0 0 0 16px rgba(255,216,77,0)}}
+#bU{flex:.6;height:62px;font-size:1.4rem}
+#boost{flex:.8;height:92px;border-radius:20px;background:radial-gradient(circle at 35% 30%,#ff8ac4,#ff2e8f 60%,#a3155c);font-family:var(--display);font-size:.7rem;color:#fff;touch-action:none;box-shadow:0 8px 30px rgba(255,46,143,.5)}
+#boost.on{transform:scale(.94);box-shadow:0 0 50px rgba(255,46,143,.9)}
+#boost.siren{background:radial-gradient(circle at 35% 30%,#7fb0ff,#2a6bff 55%,#b3122c)}
+#boost.siren.on{animation:sirb .35s steps(1) infinite}
+@keyframes sirb{50%{background:radial-gradient(circle at 35% 30%,#ff9aa6,#ff2233 55%,#1b3fa8)}}
+#busy{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);text-align:center;font-family:var(--display);font-size:1rem;text-shadow:0 2px 12px #000}
+#busy u{display:block;width:180px;height:10px;border-radius:9px;background:#1d2440;overflow:hidden;margin:8px auto 0}
+#busy u i{display:block;height:100%;background:var(--gold)}
+#chooser{position:fixed;inset:0;z-index:8;display:flex;align-items:flex-end;justify-content:center;padding:16px 14px calc(var(--sb) + 20px);background:rgba(6,9,20,.5)}
+#chooser .panel{width:min(440px,100%);max-height:72vh;overflow:auto}
 #vig{position:fixed;inset:0;z-index:4;pointer-events:none;box-shadow:inset 0 0 160px 40px rgba(255,30,70,.9);opacity:0}
+#sir{position:fixed;inset:0;z-index:4;pointer-events:none;opacity:0;animation:sir .7s steps(1) infinite}
+@keyframes sir{0%{box-shadow:inset 90px 0 110px -40px rgba(40,110,255,.95),inset -90px 0 110px -40px rgba(255,35,60,.25)}50%{box-shadow:inset 90px 0 110px -40px rgba(40,110,255,.25),inset -90px 0 110px -40px rgba(255,35,60,.95)}}
 #flash{position:fixed;inset:0;z-index:6;pointer-events:none;background:#fff;opacity:0}
-#toast{position:fixed;z-index:7;left:50%;top:calc(var(--st) + 140px);transform:translate(-50%,-20px);width:min(380px,90vw);pointer-events:none;opacity:0;transition:.3s;
-  background:linear-gradient(120deg,rgba(18,214,230,.94),rgba(122,92,255,.94));color:#04101c;border-radius:18px;padding:12px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 12px 50px rgba(61,242,255,.4)}
+#toast{position:fixed;z-index:7;left:50%;top:calc(var(--st) + 222px);transform:translate(-50%,-20px);width:min(380px,92vw);pointer-events:none;opacity:0;transition:.3s;
+  background:linear-gradient(120deg,rgba(18,214,230,.95),rgba(122,92,255,.95));color:#04101c;border-radius:18px;padding:11px 15px;display:flex;gap:12px;align-items:center;box-shadow:0 12px 50px rgba(61,242,255,.4)}
 #toast.show{opacity:1;transform:translate(-50%,0)}
-#toast .em{font-size:2.1rem}
-#toast b{font-family:var(--display);font-size:.95rem;display:block}
-#toast small{font-weight:700;font-size:.8rem;opacity:.85}
-#toast em{margin-left:auto;font-style:normal;font-family:var(--display);font-weight:900;font-size:1.05rem;white-space:nowrap}
+#toast .em{font-size:2rem}
+#toast b{font-family:var(--display);font-size:.9rem;display:block}
+#toast small{font-weight:700;font-size:.78rem;opacity:.85}
 #count{position:fixed;inset:0;z-index:8;display:grid;place-items:center;pointer-events:none;font-family:var(--display);font-weight:900;font-size:30vw;color:#fff;text-shadow:0 0 60px var(--cyan)}
 #count span{animation:cd .9s both}
 @keyframes cd{from{transform:scale(2.2);opacity:0}30%{opacity:1}to{transform:scale(.7);opacity:0}}
-
-/* ---------- markers ---------- */
-.drone{width:76px;height:76px;pointer-events:none;will-change:transform}
-.drone svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 14px 10px rgba(0,0,0,.55)) drop-shadow(0 0 14px rgba(61,242,255,.8));transition:transform .12s}
-.drone .rot{animation:spin .12s linear infinite;transform-box:fill-box;transform-origin:center}
-@keyframes spin{to{transform:rotate(360deg)}}
-.ghost{font-size:54px;line-height:1;filter:drop-shadow(0 0 18px #ff3355) drop-shadow(0 0 40px #ff3355);animation:bob 1s ease-in-out infinite alternate;pointer-events:none}
-@keyframes bob{to{transform:translateY(-10px) rotate(6deg)}}
-.target{pointer-events:none;display:flex;flex-direction:column;align-items:center;transform:translateY(-90px)}
-.target span{font-size:40px;filter:drop-shadow(0 0 14px var(--cyan));animation:bob 1s ease-in-out infinite alternate}
-.target b{margin-top:2px;font:800 12px var(--body);background:var(--cyan);color:#04101c;padding:3px 9px;border-radius:99px;white-space:nowrap}
-.target.gold b{background:var(--gold)}
-.pin{display:flex;flex-direction:column;align-items:center;cursor:pointer}
-.pin span{width:40px;height:40px;border-radius:50% 50% 50% 6px;transform:rotate(-45deg);display:grid;place-items:center;background:#16204a;border:2px solid var(--cyan);box-shadow:0 0 16px rgba(61,242,255,.6)}
-.pin span i{transform:rotate(45deg);font-style:normal;font-size:20px}
-.pin.done span{background:var(--gold);border-color:#fff;box-shadow:0 0 22px rgba(255,216,77,.9)}
-.me{width:22px;height:22px;border-radius:50%;background:var(--cyan);border:3px solid #fff;box-shadow:0 0 0 10px rgba(61,242,255,.25),0 0 30px var(--cyan)}
-
-/* ---------- resultaat ---------- */
-#end .card{background:var(--glass);border:1px solid var(--line);border-radius:24px;padding:20px;backdrop-filter:blur(14px)}
-#end h2{font-family:var(--display);font-weight:900;margin:0;font-size:1.5rem}
-#endscore{font-family:var(--display);font-weight:900;font-size:3.2rem;line-height:1;color:var(--gold);text-shadow:0 0 30px rgba(255,216,77,.5)}
-#grid{font-size:1.6rem;letter-spacing:.08em}
-#endline{color:var(--muted);font-weight:500;font-size:.9rem;margin:0}
-#name{width:100%;padding:13px 14px;border-radius:14px;border:1px solid var(--line);background:#0b1024;color:var(--ink);font:700 1rem var(--body)}
-.btn.center{justify-content:center;text-align:center}
-
-/* ---------- straatmodus ---------- */
-#gps{position:fixed;inset:0;z-index:9;pointer-events:none;padding:calc(var(--st) + 10px) 12px calc(var(--sb) + 12px);display:flex;flex-direction:column;justify-content:space-between}
-#gps>*{pointer-events:auto}
-#gpstop{display:flex;gap:8px;align-items:center}
-.round{width:46px;height:46px;border-radius:50%;background:var(--glass);border:1px solid var(--line);font-size:1.2rem;backdrop-filter:blur(8px);flex:none}
-#gpsstat{flex:1;background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:8px 12px;font-size:.8rem;backdrop-filter:blur(8px)}
-#gpsstat b{font-family:var(--display);color:var(--gold)}
-#sheet{background:var(--glass);border:1px solid var(--line);border-radius:22px;padding:14px;backdrop-filter:blur(14px);width:min(460px,100%);margin:0 auto}
-#near{display:flex;gap:12px;align-items:center}
-#near .em{font-size:2.3rem}
-#near b{font-family:var(--display);font-size:1rem;display:block}
-#near small{color:var(--muted);font-weight:500}
-#claim{margin-top:12px}
-#claim:disabled{filter:grayscale(1) brightness(.6);box-shadow:none}
-#gpsmsg{font-size:.8rem;color:var(--muted);font-weight:500;margin:10px 2px 0}
-#list{display:flex;gap:8px;overflow-x:auto;margin-top:12px;padding-bottom:4px;scrollbar-width:none}
-#list button{flex:none;padding:8px 12px;border-radius:12px;background:#0f1630;border:1px solid var(--line);font-size:.75rem;white-space:nowrap}
-#list button.done{border-color:var(--gold);color:var(--gold)}
+.tag{font:800 11px var(--body);padding:3px 9px;border-radius:99px;background:var(--cyan);color:#04101c;white-space:nowrap;transform:translateY(-34px);pointer-events:none}
+.tag.red{background:var(--danger);color:#fff}
+.tag.pink{background:var(--pink);color:#fff}
+.meDot{width:26px;height:26px;border-radius:50% 50% 50% 0;background:var(--cyan);border:3px solid #fff;box-shadow:0 0 24px var(--cyan)}
 #load{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-items:center;font-family:var(--display);color:var(--cyan);transition:opacity .6s}
-@media (prefers-reduced-motion:reduce){.ghost,.target span,#count span{animation:none}}
 </style>
 </head>
 <body>
 <div id="map"></div>
+<canvas id="fx" hidden></canvas>
 <div id="touch" hidden></div>
-<div id="vig"></div><div id="flash"></div>
+<div id="vig"></div><div id="sir"></div><div id="flash"></div>
 
 <div id="hud" hidden>
   <div class="top">
-    <div class="stat" id="time"><small>Tijd</small><b>0.0</b></div>
-    <div class="stat" style="text-align:right"><small>Score</small><b id="score">0</b><div id="pips"></div></div>
+    <div class="stat" id="role"><small>Vluchter</small><b id="clock">0:00</b><span id="cash"></span><span id="look"></span></div>
+    <div class="stat" id="needs">
+      <div class="need" id="nh">🍔<u><i></i></u></div>
+      <div class="need" id="ns">😴<u><i></i></u></div>
+      <div class="need" id="nb">⚡<u><i></i></u></div>
+    </div>
   </div>
-  <div id="nav"><div id="arrow"><svg viewBox="0 0 24 24"><path d="M12 2l8 19-8-5-8 5z" fill="#3df2ff"/></svg></div><div><b id="navname"></b><small id="navdist"></small></div></div>
-  <div id="combo"></div>
-  <div id="ghostwarn">👻 DE SLOTGEEST ZIT OP JE</div>
-  <div id="hint">👆 Sleep links/rechts om te sturen<br>🔥 Houd BOOST vast voor snelheid</div>
-  <div id="boostwrap"><div id="bar"><i></i></div><button id="boost">BOOST</button></div>
+  <div id="feed"></div>
+  <div id="threat" hidden><span>▲</span><em style="font-style:normal"></em></div>
+  <div id="busy" hidden><span></span><u><i></i></u></div>
+  <div id="street"></div>
+  <div id="acts"></div>
+  <div id="ctl">
+    <button class="tb" id="bU" aria-label="Omkeren">↩</button>
+    <button class="tb" id="bL" aria-label="Links">◀</button>
+    <button class="tb" id="bS" aria-label="Rechtdoor">▲</button>
+    <button class="tb" id="bR" aria-label="Rechts">▶</button>
+    <button id="boost">TURBO</button>
+  </div>
 </div>
-<div id="toast"><span class="em"></span><div><b></b><small></small></div><em></em></div>
+<div id="chooser" hidden><div class="panel"><h2>🚌 Welke bus?</h2><p id="chstop"></p><div id="chlist" class="card"></div><button class="btn center" id="chcancel"><b>Toch niet</b></button></div></div>
+<div id="toast"><span class="em"></span><div><b></b><small></small></div></div>
 <div id="count" hidden></div>
 
 <section class="screen" id="home">
-  <div class="logo"><span class="pill" id="daypill">Rush #1</span><h1>ZEIST<span>RUSH</span></h1><p>Pak de drops. Blijf de Slotgeest voor.</p></div>
+  <div class="logo"><span class="pill" id="daypill" style="align-self:center">Jacht #1</span><h1>ZEIST<span>RUSH</span></h1><p>Eén vlucht. De rest jaagt. Door het echte Zeist.</p></div>
   <div class="card">
-    <div id="challenge" hidden></div>
     <div class="row">
-      <div class="mini"><b id="hbest">–</b>beste vandaag</div>
+      <div class="mini"><b id="hbest">–</b>langst ontsnapt vandaag</div>
       <div class="mini"><b id="hstreak">0</b>dagen op rij</div>
-      <div class="mini"><b id="hclaims">0/0</b>geclaimd</div>
     </div>
-    <button class="btn primary" id="play"><span class="em">🛋️</span><span><b>BANKMODUS</b><small>De route van vandaag, voor heel Zeist dezelfde</small></span></button>
-    <button class="btn" id="street"><span class="em">📍</span><span><b>STRAATMODUS</b><small>Ga erheen met GPS, claim de plek: ×2 punten op de bank</small></span></button>
-    <button class="btn toggle" id="fromhome" aria-pressed="false"><span>🚀 Stijg op vanaf je eigen bank (GPS)</span><i></i></button>
+    <div class="panel" style="padding:12px 14px"><ul class="how">
+      <li>🛵 Je rijdt vanzelf. Tik ◀ ▶ vóór de kruising.</li>
+      <li>🍔😴 Honger en slaap maken je traag. Eet en slaap bij echte zaken in Zeist.</li>
+      <li>💶 Contant verraadt niet waar je was. 💳 Pinnen wel.</li>
+      <li>👤 Elke stop verklapt iets van je uiterlijk. In het gemeentehuis 🏛️ haal je een nieuwe identiteit.</li>
+      <li>🚌 Bus en 🥤 energiedrank maken je snel. ⛽ Tanken vult turbo of sirene.</li>
+      <li>🚓 Jagers: opsporing bij het politiebureau, 🚨 sirene (de vluchter hoort je) en arresteer de juiste scooter. Fout? Zes tellen stil.</li>
+    </ul></div>
+    <button class="btn primary" id="solo"><span class="em">🏃</span><span><b>SOLO</b><small>Hoe lang blijf jij de jagers voor? Elke dag een nieuwe start.</small></span></button>
+    <button class="btn" id="multi"><span class="em">👥</span><span><b>MET VRIENDEN</b><small>2 tot 8 spelers, live. Om de beurt vluchter.</small></span></button>
+    <div class="row">
+      <button class="btn toggle" id="taerial" aria-pressed="true"><span>🛰️ Luchtfoto</span><i></i></button>
+      <button class="btn toggle" id="tgps" aria-pressed="false"><span>📍 Start bij mij</span><i></i></button>
+    </div>
   </div>
+</section>
+
+<section class="screen" id="join" hidden>
+  <div class="card"><div class="panel">
+    <h2>Met vrienden</h2>
+    <p>Maak een kamer en deel de code, of tik de code van een vriend in.</p>
+    <input class="field" id="name" maxlength="14" placeholder="Je naam" autocomplete="nickname">
+    <button class="btn primary center" id="mk"><b>Nieuwe kamer</b></button>
+    <div class="row"><input class="field" id="jcode" maxlength="4" placeholder="CODE" autocapitalize="characters" style="text-transform:uppercase;text-align:center;font-family:var(--display)"><button class="btn center" id="jn"><b>Meedoen</b></button></div>
+    <p id="jmsg"></p>
+    <button class="btn center" id="jback"><b>Terug</b></button>
+  </div></div>
+</section>
+
+<section class="screen" id="lobby" hidden>
+  <div class="card"><div class="panel">
+    <span class="pill" id="lpill">Kamer</span>
+    <h2 id="ltitle">Wachten op spelers</h2>
+    <div id="code"></div>
+    <p id="lmsg">Deel de code. Bij de start kiest het spel wie de vluchter is.</p>
+    <div id="plist"></div>
+    <button class="btn primary center" id="go"><b>START</b></button>
+    <div class="row"><button class="btn center" id="invite"><b>📣 Nodig uit</b></button><button class="btn center" id="leave"><b>Weg</b></button></div>
+  </div></div>
 </section>
 
 <section class="screen" id="end" hidden>
-  <div class="card">
-    <span class="pill" id="endpill"></span>
-    <h2 id="endtitle"></h2>
-    <div id="endscore">0</div>
-    <div id="grid"></div>
-    <p id="endline"></p>
-    <input id="name" maxlength="14" placeholder="Je naam (voor je uitdaging)" autocomplete="nickname">
+  <div class="card"><div class="panel">
+    <span class="pill" id="epill"></span>
+    <h2 id="etitle"></h2>
+    <div id="big"></div>
+    <p id="eline"></p>
     <button class="btn primary center" id="share"><b>📣 Daag je vrienden uit</b></button>
-    <div class="row">
-      <button class="btn center" id="again"><b>↻ Opnieuw</b></button>
-      <button class="btn center" id="tohome"><b>Menu</b></button>
-    </div>
-  </div>
-</section>
-
-<section id="gps" hidden>
-  <div id="gpstop"><button class="round" id="gpsback" aria-label="Terug">←</button><div id="gpsstat"></div><button class="round" id="recenter" aria-label="Naar mijn locatie">◎</button></div>
-  <div id="sheet">
-    <div id="near"><span class="em">📍</span><div><b>GPS zoeken…</b><small>Sta even stil, buiten werkt het best.</small></div></div>
-    <button class="btn primary center" id="claim" disabled><b>CLAIM DEZE PLEK</b></button>
-    <p id="gpsmsg">Kijk op de weg, niet op je scherm. Claimen kan binnen 60 meter van de plek.</p>
-    <div id="list"></div>
-  </div>
+    <div class="row"><button class="btn center" id="again"><b>↻ Opnieuw</b></button><button class="btn center" id="tohome"><b>Menu</b></button></div>
+  </div></div>
 </section>
 <div id="load">Zeist laden…</div>
 
 <script src="https://unpkg.com/maplibre-gl@5.0.0/dist/maplibre-gl.js"></script>
+<script src="data.js"></script>
+<script type="module" src="fx.js"></script>
 <script>
 "use strict";
-/* ================= Plekken (coördinaten uit OpenStreetMap) ================= */
-const PLACES=[
- ["slot","Slot Zeist","🏰",52.078988,5.234202,"Gebouwd tussen 1677 en 1686. Hier woont de Slotgeest."],
- ["figi","Figi","🍿",52.081751,5.239340,"Film, popcorn, Het Rond. Klassieker."],
- ["walkart","Walkartpark","🌳",52.084061,5.240535,"Chillplek midden in het centrum."],
- ["broeder","Broederplein","⛪",52.079734,5.237129,"De Hernhutters wonen hier al sinds 1746."],
- ["belcour","Belcour","🛍️",52.086553,5.241658,"Shoppen? Geen tijd. Doorvliegen."],
- ["wilhelmina","Wilhelminapark","🦆",52.085811,5.246919,"Rondje park, maar dan iets sneller."],
- ["herten","Hertenkamp","🦌",52.084543,5.255299,"De herten keken niet eens op."],
- ["bus","Busstation","🚌",52.089463,5.249794,"Bus gemist? Jij vliegt toch."],
- ["zwembad","Zwembad Dijnselburg","🏊",52.105873,5.240866,"Bommetje vanaf de hoge. In gedachten."],
- ["saestum","Sportpark Saestum","⚽",52.089723,5.208156,"Helemaal aan de rand van Zeist."],
- ["hockey","Schaerweijde","🏑",52.104075,5.265934,"Sticks omhoog."],
- ["knvb","KNVB Campus","🦁",52.087680,5.290455,"Hier traint Oranje. Jij nu ook."],
- ["station","Station Driebergen-Zeist","🚆",52.066138,5.258770,"Heet Driebergen-Zeist, ligt in Driebergen. Tja."],
- ["pyramide","Pyramide van Austerlitz","🔺",52.090417,5.342789,"In 1804 opgeworpen door de soldaten van generaal Marmont."],
- ["beaufort","Beauforthuis, Austerlitz","🎶",52.087880,5.302068,"Klein dorp, grote naam."],
- ["dolder","Station Den Dolder","🌲",52.140227,5.242097,"Zo ver naar het noorden reikt Zeist dus."],
- ["lflat","L-flat","🏢",52.101640,5.232710,"Honderden voordeuren in één gebouw."],
- ["vollenhove","Winkelcentrum Vollenhove","🛒",52.100517,5.221709,"Vollenhove: check."],
- ["vrije","Socrateslaan","🎨",52.099488,5.259613,"Stichtse Vrije School. Wijs."],
- ["heide","Heidestein","🐑",52.074621,5.281399,"Heide en stilte. Tot jij kwam."],
- ["mac","De Mac bij de A28","🍟",52.113831,5.260030,"Drive-through? Fly-through."],
- ["bos","Zeisterbos","🌲",52.089386,5.266512,"Bomen ontwijken hoeft niet, je vliegt erboven."],
- ["blikken","Blikkenburg","🛡️",52.073271,5.235284,"Ridderhofstad om de hoek bij het Slot."],
- ["ccz","Kerckebosch","🎒",52.076345,5.265694,"Geen les vandaag. Wel een drop."],
- ["olz","Blikkenburgerlaan","📚",52.074737,5.242816,"School's out."],
- ["breul","De Breul","🌿",52.069651,5.260695,"Landgoed vlak bij het station."]
-].map(p=>({id:p[0],name:p[1],em:p[2],lat:p[3],lon:p[4],line:p[5]}));
-
 /* ================= Hulpjes ================= */
 const $=id=>document.getElementById(id);
 const LAT0=52.0865,LON0=5.2450,MX=111320*Math.cos(LAT0*Math.PI/180),MY=110574;
 const toM=(lat,lon)=>({x:(lon-LON0)*MX,y:(lat-LAT0)*MY});
 const toLL=p=>[LON0+p.x/MX,LAT0+p.y/MY];
-PLACES.forEach(p=>Object.assign(p,toM(p.lat,p.lon)));
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const fmt=n=>Math.round(n).toLocaleString("nl-NL");
 const fmtD=m=>m<1000?Math.round(m/10)*10+" m":(m/1000).toFixed(1).replace(".",",")+" km";
+const fmtT=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
 const angDiff=(a,b)=>((a-b+540)%360)-180;
 function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function dayNumber(){const n=new Date(),a=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()),b=Date.UTC(2026,11,19);return Math.max(1,Math.round((a-b)/864e5)+1)}
 const DAY=dayNumber();
+const el=(cls,html)=>{const d=document.createElement("div");d.className=cls;d.innerHTML=html||"";return d};
 
 /* ================= Opslag ================= */
-let save={best:{},claims:{},name:"",streak:0,last:0,fromHome:false};
-try{Object.assign(save,JSON.parse(localStorage.getItem("zeistrush1")||"{}"))}catch(e){}
-const store=()=>{try{localStorage.setItem("zeistrush1",JSON.stringify(save))}catch(e){}};
-const claimCount=()=>PLACES.filter(p=>save.claims[p.id]).length;
-function rank(){const n=claimCount();return n>=PLACES.length?"Legende van Zeist":n>=15?"Baas van de Heuvelrug":n>=8?"Slotbewoner":n>=3?"Echte Zeistenaar":"Toerist"}
+let save={best:{},name:"",streak:0,last:0,gps:false,aerial:true};
+try{Object.assign(save,JSON.parse(localStorage.getItem("zeistrush2")||"{}"))}catch(e){}
+const store=()=>{try{localStorage.setItem("zeistrush2",JSON.stringify(save))}catch(e){}};
 
-/* ================= Route van de dag ================= */
-const DROPS=8;
-function buildRoute(day){
-  const r=rng(day*7919+17),used=new Set(),out=[];let cur=PLACES[0];
-  for(let i=0;i<DROPS;i++){
-    let c=PLACES.filter(p=>!used.has(p.id)&&dist(cur,p)>650&&dist(cur,p)<3900);
-    if(!c.length)c=PLACES.filter(p=>!used.has(p.id)).sort((a,b)=>dist(cur,a)-dist(cur,b)).slice(0,3);
-    cur=c[Math.floor(r()*c.length)];used.add(cur.id);out.push(cur);
-  }
-  return out;
-}
-const ROUTE=buildRoute(DAY);
+/* ================= Stratennet (OpenStreetMap, zie data.js) ================= */
+const D=window.ZDATA,NN=D.nodes.length/2,nx=i=>D.nodes[2*i],ny=i=>D.nodes[2*i+1];
+const EDG=D.edges.map(e=>{
+  const pts=[[nx(e[0]),ny(e[0])]];for(let i=0;i<e[4].length;i+=2)pts.push([e[4][i],e[4][i+1]]);pts.push([nx(e[1]),ny(e[1])]);
+  const cum=[0];for(let i=1;i<pts.length;i++){const dx=pts[i][0]-pts[i-1][0],dy=pts[i][1]-pts[i-1][1];cum.push(cum[i-1]+Math.sqrt(dx*dx+dy*dy))}
+  return{a:e[0],b:e[1],name:D.names[e[3]],pts,cum,len:Math.max(.5,cum[cum.length-1])}});
+const ADJ=Array.from({length:NN},()=>[]);
+EDG.forEach((e,i)=>{ADJ[e.a].push({e:i,to:e.b,dir:1});ADJ[e.b].push({e:i,to:e.a,dir:-1})});
+function at(e,dir,s){
+  const E=EDG[e];let d=clamp(dir>0?s:E.len-s,0,E.len),i=1;while(i<E.cum.length-1&&E.cum[i]<d)i++;
+  const a=E.pts[i-1],b=E.pts[i],t=(d-E.cum[i-1])/((E.cum[i]-E.cum[i-1])||1);
+  let h=Math.atan2(b[0]-a[0],b[1]-a[1])*180/Math.PI;if(dir<0)h+=180;
+  return{x:a[0]+(b[0]-a[0])*t,y:a[1]+(b[1]-a[1])*t,h:(h+360)%360}}
+const endNode=(e,dir)=>dir>0?EDG[e].b:EDG[e].a,startNode=(e,dir)=>dir>0?EDG[e].a:EDG[e].b;
+const headOut=o=>at(o.e,o.dir,.01).h,headIn=(e,dir)=>at(e,dir,EDG[e].len-.01).h;
+const streetOf=n=>{for(const o of ADJ[n])if(EDG[o.e].name)return EDG[o.e].name;return"een zijstraat"};
+// Afstand over de weg van elk kruispunt naar de dichtstbijzijnde bron (Dijkstra met een heap).
+function field(src){
+  const d=new Float64Array(NN).fill(1e9),h=[];
+  const push=(c,n)=>{h.push([c,n]);let i=h.length-1;while(i>0){const p=(i-1)>>1;if(h[p][0]<=h[i][0])break;[h[p],h[i]]=[h[i],h[p]];i=p}};
+  const pop=()=>{const t=h[0],l=h.pop();if(h.length){h[0]=l;let i=0;for(;;){const a=2*i+1,b=a+1;let m=i;if(a<h.length&&h[a][0]<h[m][0])m=a;if(b<h.length&&h[b][0]<h[m][0])m=b;if(m===i)break;[h[m],h[i]]=[h[i],h[m]];i=m}}return t};
+  for(const s of src){d[s]=0;push(0,s)}
+  while(h.length){const[c,n]=pop();if(c>d[n])continue;for(const o of ADJ[n]){const nc=c+EDG[o.e].len;if(nc<d[o.to]){d[o.to]=nc;push(nc,o.to)}}}
+  return d}
+const fcache=new Map();
+const fieldTo=n=>{let f=fcache.get(n);if(!f){if(fcache.size>80)fcache.clear();f=field([n]);fcache.set(n,f)}return f};
+function pathEdges(a,b){const G=fieldTo(b),out=[];let n=a,g=0;while(n!==b&&g++<400){let best=null,bc=1e12;for(const o of ADJ[n]){const c=EDG[o.e].len+G[o.to];if(c<bc){bc=c;best=o}}if(!best)break;out.push({e:best.e,dir:best.dir});n=best.to}return out}
+function nearestNode(p){let b=0,bd=1e12;for(let i=0;i<NN;i++){const d=Math.hypot(nx(i)-p.x,ny(i)-p.y);if(d<bd){bd=d;b=i}}return{n:b,d:bd}}
+
+/* ================= Plekken: echte zaken, hotels, haltes ================= */
+const POIS=D.pois.map(p=>({t:p[0],em:p[1],name:p[2],node:p[3],x:p[4],y:p[5]}));
+const STOPS=Object.entries(D.stops).map(([n,name])=>({t:"bus",em:"🚏",name,node:+n,x:nx(+n),y:ny(+n)}));
+const PLACES=POIS.concat(STOPS);
+const LINES=D.bus.map(l=>({ref:l[0],a:l[1],b:l[2],stops:l[3]}));
+const POLICE=POIS.find(p=>p.t==="p"),HALL=POIS.find(p=>p.t==="t");
+const FOOD_F=field(POIS.filter(p=>p.t==="f").map(p=>p.node)),HOTEL_F=field(POIS.filter(p=>p.t==="h").map(p=>p.node));
+const POLICE_F=fieldTo(POLICE.node);
+const SLEEP=15;   // tellen in bed: vooraf betalen, dus wie pint ligt 15 tellen op een bekend adres
+const PRICE={eat:8,sleep:20,drink:3,gas:6,tune:10,bus:3};
 
 /* ================= Geluid ================= */
 let ac;
 function tone(f,d=.12,type="square",v=.06,slide=0){
-  try{
-    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
-    const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;
     o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),t+d);
-    g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);
-    o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d);
-  }catch(e){}
-}
+    g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}}
+const chord=(fs,gap=80)=>fs.forEach((f,i)=>setTimeout(()=>tone(f,.16,"square",.06),i*gap));
 const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 
-/* ================= Kaart: OpenFreeMap + OSM, omgekleurd naar neon-nacht ================= */
+/* ================= Kaart ================= */
+const AERIAL="https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/Actueel_orthoHR/EPSG:3857/{z}/{x}/{y}.jpeg";
 function neon(st){
   st.layers=st.layers.filter(l=>l.type!=="raster"&&!/shield|one_way|housenumber|boundary|hatching/.test(l.id));
   for(const l of st.layers){
     const id=l.id;l.paint=l.paint||{};
-    if(l.type==="background"){l.paint={"background-color":"#070b1a"}}
+    if(l.type==="background")l.paint={"background-color":"#070b1a"};
     else if(l.type==="fill"){
-      delete l.paint["fill-pattern"];delete l.paint["fill-outline-color"];
+      delete l.paint["fill-pattern"];delete l.paint["fill-outline-color"];l.metadata={ground:1};
       l.paint["fill-color"]=/water/.test(id)?"#0b2f66":/wood/.test(id)?"#0a2b24":/park|grass|pitch|cemetery|track/.test(id)?"#0d3a2c":/building/.test(id)?"#141b3d":/sand/.test(id)?"#2a2440":"#0b1126";
-      l.paint["fill-opacity"]=/residential|school|hospital/.test(id)?0.5:1;
-    }
+      l.paint["fill-opacity"]=/residential|school|hospital/.test(id)?.5:1}
     else if(l.type==="line"){
-      const casing=/casing/.test(id);
-      let c="#2b3f7a";
-      if(/waterway/.test(id))c="#1b63c9";
-      else if(/park/.test(id))c="#12503c";
-      else if(/rail/.test(id))c="#b48cff";
-      else if(/motorway/.test(id))c="#ff4f8f";
-      else if(/trunk_primary/.test(id))c="#ffb347";
-      else if(/secondary_tertiary/.test(id))c="#46d9ff";
-      else if(/path|pedestrian/.test(id))c="#1f7a63";
-      else if(/aeroway/.test(id))c="#3a4a80";
-      l.paint["line-color"]=casing?"#04060f":c;
-      delete l.paint["line-dasharray"];
-      if(casing)l.paint["line-opacity"]=.9;
-    }
+      const casing=/casing/.test(id);let c="#3a52a0";
+      if(/waterway/.test(id))c="#1b63c9";else if(/park/.test(id))c="#12503c";else if(/rail/.test(id))c="#b48cff";else if(/motorway/.test(id))c="#ff4f8f";
+      else if(/trunk_primary/.test(id))c="#ffb347";else if(/secondary_tertiary/.test(id))c="#46d9ff";else if(/path|pedestrian/.test(id))c="#1f7a63";else if(/aeroway/.test(id))c="#3a4a80";
+      l.paint["line-color"]=casing?"#04060f":c;delete l.paint["line-dasharray"];if(casing){l.paint["line-opacity"]=.9;l.metadata={casing:1}}else l.metadata={road:1}}
     else if(l.type==="symbol"){
-      l.paint["text-color"]=/poi/.test(id)?"#9fe9ff":/place|label/.test(id)?"#ffffff":"#b9c8ee";
-      l.paint["text-halo-color"]="#04060f";l.paint["text-halo-width"]=1.6;l.paint["icon-opacity"]=.85;
-    }
+      l.paint["text-color"]=/poi/.test(id)?"#9fe9ff":/place|label/.test(id)?"#ffffff":"#dbe6ff";
+      l.paint["text-halo-color"]="#04060f";l.paint["text-halo-width"]=1.6;l.paint["icon-opacity"]=.85}
     else if(l.type==="fill-extrusion"){
       l.minzoom=13;
-      l.paint={
-        "fill-extrusion-color":["interpolate",["linear"],["coalesce",["get","render_height"],6],0,"#1a2560",9,"#27349a",18,"#4b3fd0",35,"#9a3fe0",70,"#ff4fa3"],
-        "fill-extrusion-height":["*",1.35,["coalesce",["get","render_height"],6]],
-        "fill-extrusion-base":["coalesce",["get","render_min_height"],0],
-        "fill-extrusion-opacity":.93,"fill-extrusion-vertical-gradient":true
-      };
-    }
+      l.paint={"fill-extrusion-color":["interpolate",["linear"],["coalesce",["get","render_height"],6],0,"#1a2560",9,"#27349a",18,"#4b3fd0",35,"#9a3fe0",70,"#ff4fa3"],
+        "fill-extrusion-height":["coalesce",["get","render_height"],6],"fill-extrusion-base":["coalesce",["get","render_min_height"],0],"fill-extrusion-opacity":.9,"fill-extrusion-vertical-gradient":true}}
   }
+  st.sources.aerial={type:"raster",tiles:[AERIAL],tileSize:256,maxzoom:19,attribution:"Luchtfoto © Beeldmateriaal.nl (PDOK), CC BY 4.0 · Gebouwen © 3D BAG"};
+  const bg=st.layers.findIndex(l=>l.type==="background");
+  st.layers.splice(bg+1,0,{id:"aerial",type:"raster",source:"aerial",layout:{visibility:"none"},paint:{"raster-brightness-max":.62,"raster-saturation":.2,"raster-contrast":.2,"raster-fade-duration":0}});
   st.light={anchor:"viewport",color:"#bcd0ff",intensity:.45,position:[1.3,210,35]};
-  st.sky={"sky-color":"#050816","horizon-color":"#ff4fa3","fog-color":"#1a1450","sky-horizon-blend":.75,"horizon-fog-blend":.85,"fog-ground-blend":.55,"atmosphere-blend":0};
-  return st;
-}
+  st.sky={"sky-color":"#050816","horizon-color":"#7a2c8f","fog-color":"#1a1450","sky-horizon-blend":1,"horizon-fog-blend":.9,"fog-ground-blend":.6,"atmosphere-blend":0};
+  return st}
+function setAerial(on){
+  if(!map||!map.getLayer("aerial"))return;
+  map.setLayoutProperty("aerial","visibility",on?"visible":"none");
+  if(window.FX)FX.city=on;                                         // luchtfoto: echte dakvormen (3D BAG); neon: blokken van de basiskaart
+  for(const l of map.getStyle().layers){const m=l.metadata||{};
+    if(l.type==="fill-extrusion")map.setLayoutProperty(l.id,"visibility",on?"none":"visible");
+    if(m.ground)map.setPaintProperty(l.id,"fill-opacity",on?(/water/.test(l.id)?.25:0):(/residential|school|hospital/.test(l.id)?.5:1));
+    if(m.casing)map.setPaintProperty(l.id,"line-opacity",on?0:.9);
+    if(m.road)map.setPaintProperty(l.id,"line-opacity",on?.5:1)}}
 
-let map,droneMk,ghostMk,targetMk,meMk,pins=[];
-const el=(cls,html)=>{const d=document.createElement("div");d.className=cls;d.innerHTML=html;return d};
-const hex=(p,r,n=8)=>{const c=[];for(let i=0;i<=n;i++){const a=i/n*Math.PI*2;c.push(toLL({x:p.x+Math.cos(a)*r,y:p.y+Math.sin(a)*r}))}return[c]};
-
+let map,meMk,clueMk,mapReady=false;
+const setData=(src,features)=>{const s=map&&map.getSource(src);s&&s.setData({type:"FeatureCollection",features})};
 async function boot(){
   let st;
   try{st=neon(await (await fetch("https://tiles.openfreemap.org/styles/liberty")).json())}
   catch(e){$("load").textContent="Geen verbinding met de kaart. Check je internet.";return}
-  map=new maplibregl.Map({container:"map",style:st,center:[PLACES[0].lon,PLACES[0].lat],zoom:16.1,pitch:66,bearing:20,maxPitch:80,
-    attributionControl:{compact:true},fadeDuration:0,canvasContextAttributes:{antialias:true}});
-  window.ZR={get map(){return map},get run(){return R},PLACES,ROUTE};
-  setHandlers(false);
+  map=new maplibregl.Map({container:"map",style:st,center:toLL(POLICE),zoom:16.2,pitch:64,bearing:20,maxPitch:80,attributionControl:{compact:true},fadeDuration:0,canvasContextAttributes:{antialias:true}});
+  for(const h of ["dragPan","scrollZoom","boxZoom","dragRotate","keyboard","doubleClickZoom","touchZoomRotate","touchPitch"])map[h].disable();
+  window.ZR={get map(){return map},get R(){return R},get bots(){return bots},get net(){return net},get J(){return J},get mode(){return mode},get clues(){return clues},get civs(){return civs},get others(){return others},EDG,ADJ,POIS,fieldTo,endNode};
   map.on("load",()=>{
-    map.addSource("orbs",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
-    map.addSource("beam",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
-    map.addSource("trail",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
-    map.addLayer({id:"trail-glow",type:"line",source:"trail",layout:{"line-cap":"round","line-join":"round"},paint:{"line-color":"#3df2ff","line-width":14,"line-blur":10,"line-opacity":.55}});
-    map.addLayer({id:"trail",type:"line",source:"trail",layout:{"line-cap":"round","line-join":"round"},paint:{"line-color":"#eaffff","line-width":3}});
-    map.addLayer({id:"orb-glow",type:"circle",source:"orbs",paint:{"circle-radius":["interpolate",["exponential",2],["zoom"],13,5,17,46],"circle-color":"#ffd84d","circle-blur":1,"circle-opacity":.55,"circle-pitch-alignment":"map"}});
-    map.addLayer({id:"orbs",type:"fill-extrusion",source:"orbs",paint:{"fill-extrusion-color":"#fff3a6","fill-extrusion-base":26,"fill-extrusion-height":44,"fill-extrusion-opacity":.95}});
-    map.addLayer({id:"beam-glow",type:"circle",source:"beam",paint:{"circle-radius":["interpolate",["exponential",2],["zoom"],12,8,17,150],"circle-color":["get","c"],"circle-blur":.8,"circle-opacity":.45,"circle-pitch-alignment":"map"}});
-    map.addLayer({id:"beam",type:"fill-extrusion",source:"beam",paint:{"fill-extrusion-color":["get","c"],"fill-extrusion-height":520,"fill-extrusion-opacity":.5}});
+    map.addSource("route",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
+    map.addSource("cash",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
+    map.addSource("pois",{type:"geojson",data:{type:"FeatureCollection",features:PLACES.map(p=>({type:"Feature",geometry:{type:"Point",coordinates:toLL(p)},properties:{t:p.t}}))}});
+    map.addLayer({id:"route-glow",type:"line",source:"route",layout:{"line-cap":"round","line-join":"round"},paint:{"line-color":"#ff3355","line-width":16,"line-blur":12,"line-opacity":.55}});
+    map.addLayer({id:"route",type:"line",source:"route",layout:{"line-cap":"round","line-join":"round"},paint:{"line-color":"#ffffff","line-width":3,"line-opacity":.9}});
+    map.addLayer({id:"pois",type:"circle",source:"pois",minzoom:14,paint:{"circle-radius":["interpolate",["exponential",2],["zoom"],14,2,18,16],"circle-pitch-alignment":"map","circle-blur":.5,"circle-opacity":.75,
+      "circle-color":["match",["get","t"],"f","#ff4fa3","s","#8dff6a","g","#ffd84d","h","#3df2ff","bus","#7a5cff","p","#ff3355","t","#ffffff","b","#b48cff","#667"]}});
+    map.addLayer({id:"cash",type:"circle",source:"cash",minzoom:14,paint:{"circle-radius":["interpolate",["exponential",2],["zoom"],14,2,18,14],"circle-pitch-alignment":"map","circle-color":"#ffd84d","circle-stroke-color":"#fff","circle-stroke-width":1.5,"circle-opacity":.9}});
+    setAerial(save.aerial);mapReady=true;startFx();
     $("load").style.opacity=0;setTimeout(()=>$("load").remove(),700);
+    const room=new URLSearchParams(location.search).get("room");
+    if(room&&/^[A-Za-z]{4}$/.test(room)){$("jcode").value=room.toUpperCase();openJoin()}
   });
-  droneMk=new maplibregl.Marker({element:el("drone",
-   `<svg viewBox="-50 -50 100 100"><g stroke="#3df2ff" stroke-width="5" stroke-linecap="round"><path d="M-26-26L26 26M26-26L-26 26"/></g>
-    ${[[-28,-28],[28,-28],[-28,28],[28,28]].map(p=>`<g transform="translate(${p[0]} ${p[1]})"><circle r="15" fill="rgba(61,242,255,.16)" stroke="#3df2ff" stroke-width="2"/><rect class="rot" x="-14" y="-2" width="28" height="4" rx="2" fill="#fff"/></g>`).join("")}
-    <path d="M0-20L12 10 0 4-12 10z" fill="#fff"/><circle r="5" cy="-4" fill="#ff4fa3"/></svg>`)});
-  ghostMk=new maplibregl.Marker({element:el("ghost","👻")});
-  targetMk=new maplibregl.Marker({element:el("target","<span></span><b></b>"),anchor:"bottom"});
-  meMk=new maplibregl.Marker({element:el("me","")});
+  meMk=new maplibregl.Marker({element:el("meDot")});
+  clueMk=new maplibregl.Marker({element:el("tag red","👁️ laatst gezien"),anchor:"bottom"});
   requestAnimationFrame(frame);
 }
-function setHandlers(on){for(const h of ["dragPan","scrollZoom","boxZoom","dragRotate","keyboard","doubleClickZoom","touchZoomRotate","touchPitch"])map[h][on?"enable":"disable"]()}
-const setData=(src,features)=>{const s=map.getSource(src);s&&s.setData({type:"FeatureCollection",features})};
+let fxOn=false,cityOn=false;
+function startFx(){
+  if(fxOn||!mapReady||!window.FX)return;
+  if(!cityOn){cityOn=true;FX.city=!!save.aerial;FX.loadCity(map,toLL,"bag.bin")}
+  fxOn=FX.init(map,toLL);
+  if(fxOn)FX.setPois(PLACES);
+}
+addEventListener("fxready",startFx);
 
 /* ================= Besturing ================= */
-const keys={};let steerTouch=0,boostHeld=false,dragId=null,dragX=0;
-addEventListener("keydown",e=>{keys[e.key.toLowerCase()]=1;if(mode==="run"&&/^(arrow|w|a|s|d| )/.test(e.key.toLowerCase()))e.preventDefault()});
+const keys={};let boostHeld=false;
+const KEYMAP={arrowleft:"L",a:"L",arrowright:"R",d:"R",arrowup:"S",w:"S"};
+addEventListener("keydown",e=>{const k=e.key.toLowerCase();keys[k]=1;if(mode!=="run"||e.target.tagName==="INPUT")return;
+  if(KEYMAP[k]){R.want=KEYMAP[k];e.preventDefault()}else if(k==="arrowdown"||k==="s"){uturn();e.preventDefault()}else if(k===" "){e.preventDefault()}else if(k==="e"||k==="enter"){const b=$("acts").firstElementChild;b&&b.dispatchEvent(new Event("pointerdown"))}});
 addEventListener("keyup",e=>{keys[e.key.toLowerCase()]=0});
-const T=$("touch");
-T.addEventListener("pointerdown",e=>{dragId=e.pointerId;dragX=e.clientX;steerTouch=0;T.setPointerCapture(e.pointerId)});
-T.addEventListener("pointermove",e=>{if(e.pointerId===dragId)steerTouch=clamp((e.clientX-dragX)/60,-1,1)});
-const up=e=>{if(e.pointerId===dragId){dragId=null;steerTouch=0}};
-T.addEventListener("pointerup",up);T.addEventListener("pointercancel",up);
+for(const[id,d]of[["bL","L"],["bS","S"],["bR","R"]])$(id).addEventListener("pointerdown",e=>{e.preventDefault();if(R){R.want=d;tone(700,.04,"triangle",.05)}});
+$("bU").addEventListener("pointerdown",e=>{e.preventDefault();uturn()});
 const B=$("boost");
 B.addEventListener("pointerdown",e=>{boostHeld=true;B.setPointerCapture(e.pointerId);e.preventDefault()});
 B.addEventListener("pointerup",()=>boostHeld=false);B.addEventListener("pointercancel",()=>boostHeld=false);
+// vegen of tikken op de kaart werkt ook
+const T=$("touch");let sw=null;
+T.addEventListener("pointerdown",e=>{sw={x:e.clientX,y:e.clientY}});
+T.addEventListener("pointerup",e=>{if(!sw||!R)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;sw=null;
+  if(Math.abs(dx)<28&&Math.abs(dy)<28){R.want=e.clientX<innerWidth*.38?"L":e.clientX>innerWidth*.62?"R":"S";return}
+  if(Math.abs(dx)>Math.abs(dy))R.want=dx<0?"L":"R";else if(dy>0)uturn();else R.want="S"});
 
 /* ================= Spel ================= */
-const V0=92,TURN=125,ORB_R=42,DROP_R=75,GHOST_R=55;
-let mode="home",R=null,orbit=20,last=0,camB=20;
+const V0=34,BUSV=78,TAG=26,DUR=180,SEE=260,HEAR=520;   // SEE: zo ver zie je een stille jager, HEAR: zo ver hoor je een sirene
+// Signalement van de vluchter: vier kenmerken, elk met een kleur. Getuigen verklappen ze één voor één.
+const LOOK=[["🧥","jas"],["⛑️","helm"],["🛵","scooter"],["🎒","rugzak"]];
+const KLEUR=[["rode","#ff3b3b","rood"],["gele","#ffd84d","geel"],["groene","#5dff7a","groen"],["blauwe","#4d8cff","blauw"],["witte","#ffffff","wit"],["oranje","#ff8a3d","oranje"],["paarse","#b48cff","paars"]];
+const lookHex=l=>l?l.map(i=>KLEUR[i][1]):null,lookTxt=l=>l?LOOK.map((L,i)=>L[0]+" "+KLEUR[l[i]][2]).join(" · "):"uiterlijk onbekend";
+const newLook=()=>LOOK.map(()=>Math.floor(Math.random()*KLEUR.length));
+const knownN=()=>R.known.filter(v=>v!=null&&v!==false).length;
+const botSight=()=>60+35*knownN();                                   // solo: op deze afstand herkent een jager van het spel je
+const VIS=200,NEUT="#cfd6e6";                                         // zo ver zien jagers scooters; vluchter en burgers hebben dezelfde gloed
+let mode="home",R=null,civs=[],civTick=0,bots=[],orbit=20,last=0,camB=20,others=new Map(),clues=[],cash=[];
+const srvNow=()=>Date.now()+(net?net.off:0);
 
-function legOrbs(a,b,seed){
-  const d=dist(a,b),n=Math.floor((d-280)/170),ux=(b.x-a.x)/d,uy=(b.y-a.y)/d,out=[];
-  for(let i=0;i<n;i++){const t=170+i*170,off=95*Math.sin(i*.85+seed);out.push({x:a.x+ux*t-uy*off,y:a.y+uy*t+ux*off})}
-  return out;
-}
-function drawOrbs(){setData("orbs",R.orbs.map(o=>({type:"Feature",geometry:{type:"Polygon",coordinates:hex(o,9,6)},properties:{}})))}
-function setTarget(){
-  const p=ROUTE[R.leg],gold=!!save.claims[p.id];
-  targetMk.setLngLat([p.lon,p.lat]).addTo(map);
-  const e=targetMk.getElement();e.className=e.className.replace(/ ?gold/,"")+(gold?" gold":"");
-  e.querySelector("span").textContent=p.em;e.querySelector("b").textContent=p.name+(gold?" ×2":"");
-  setData("beam",[{type:"Feature",geometry:{type:"Polygon",coordinates:hex(p,20,10)},properties:{c:gold?"#ffd84d":"#3df2ff"}}]);
-  $("navname").textContent=p.em+" "+p.name;
-  [...$("pips").children].forEach((c,i)=>c.classList.toggle("cur",i===R.leg));
-}
-function startRun(start){
-  const s=start||PLACES[0],first=ROUTE[0];
-  R={x:s.x,y:s.y,h:Math.atan2(first.x-s.x,first.y-s.y)*180/Math.PI,boost:.6,time:0,score:0,combo:0,comboT:0,leg:0,got:[],caught:0,maxCombo:0,
-     orbs:[],ghost:null,trail:[],trailT:0,hurt:0,t:0,from:s};
-  R.time=dist(s,first)/V0*1.3+6;
-  R.orbs=legOrbs(s,first,DAY);
-  camB=R.h;
-  $("pips").innerHTML="<i></i>".repeat(DROPS);
-  drawOrbs();setTarget();setData("trail",[]);
-  droneMk.setLngLat(toLL(R)).addTo(map);ghostMk.remove();
-  $("home").hidden=true;$("end").hidden=true;$("hud").hidden=false;$("hint").style.opacity=1;
+function mover(node,idx=0){const o=ADJ[node][idx%ADJ[node].length];const m={e:o.e,dir:o.dir,s:0,v:0};Object.assign(m,at(m.e,m.dir,0));return m}
+// De afslagen op kruispunt n, met de hoek ten opzichte van de rijrichting (links is negatief).
+function options(n,e,dir){const hin=headIn(e,dir);return ADJ[n].filter(o=>o.e!==e).map(o=>({o,d:angDiff(headOut(o),hin)}))}
+function pick(opts,want){
+  if(!opts.length)return null;
+  const side=want==="L"?opts.filter(q=>q.d<-28).sort((a,b)=>Math.abs(a.d+90)-Math.abs(b.d+90)):want==="R"?opts.filter(q=>q.d>28).sort((a,b)=>Math.abs(a.d-90)-Math.abs(b.d-90)):[];
+  return side[0]||opts.slice().sort((a,b)=>Math.abs(a.d)-Math.abs(b.d))[0]}
+function advance(m,ds,choose){
+  m.s+=ds;let g=0;
+  while(m.s>=EDG[m.e].len&&g++<20){
+    m.s-=EDG[m.e].len;const n=endNode(m.e,m.dir),q=choose(m,n);
+    if(!q){m.dir=-m.dir;m.v*=.35;continue}                       // doodlopend: omkeren
+    const turn=Math.abs(q.d||0);if(turn>55)m.v*=.62;else if(turn>28)m.v*=.82;
+    m.e=q.o.e;m.dir=q.o.dir}
+  Object.assign(m,at(m.e,m.dir,m.s))}
+function uturn(){if(!R||mode!=="run"||R.bus||R.busy||R.hold>0)return;R.dir=-R.dir;R.s=EDG[R.e].len-R.s;R.v*=.3;R.want=null;tone(300,.08,"triangle",.05);junction()}
+
+// Het eerstvolgende echte kruispunt, voor de knoppen en de routehint.
+let J={has:{},op:[]};
+function junction(){
+  if(!R)return;
+  let e=R.e,dir=R.dir,d=EDG[e].len-R.s,g=0;
+  for(;;){const n=endNode(e,dir),op=options(n,e,dir);
+    if(op.length!==1||g++>40){J={n,e,dir,d,op};break}
+    e=op[0].o.e;dir=op[0].o.dir;d+=EDG[e].len}
+  J.has={L:J.op.some(q=>q.d<-28),S:J.op.some(q=>Math.abs(q.d)<=28),R:J.op.some(q=>q.d>28)};
+  J.hint=null;J.back=false;
+  const G=R.goalF;
+  if(G&&J.op.length){                                             // de afslag die het snelst naar het doel leidt
+    let best=null,bc=1e12;for(const q of J.op){const c=EDG[q.o.e].len+G[q.o.to];if(c<bc){bc=c;best=q}}
+    J.hint=best.d<-28?"L":best.d>28?"R":"S";
+    J.back=R.s+G[startNode(R.e,R.dir)]+60<J.d+bc}
+  drawRoute()}
+function drawRoute(){
+  if(R.role!=="h"||R.goalNode==null){setData("route",[]);return}
+  const co=[toLL(R)];
+  const addEdge=(e,dir,from)=>{const E=EDG[e],P=E.pts;if(dir>0){for(let i=0;i<P.length;i++)if(E.cum[i]>from)co.push(toLL({x:P[i][0],y:P[i][1]}))}else for(let i=P.length-1;i>=0;i--)if(E.len-E.cum[i]>from)co.push(toLL({x:P[i][0],y:P[i][1]}))};
+  let n;
+  if(J.back){addEdge(R.e,-R.dir,EDG[R.e].len-R.s);n=startNode(R.e,R.dir)}else{addEdge(R.e,R.dir,R.s);n=endNode(R.e,R.dir)}
+  for(const s of pathEdges(n,R.goalNode))addEdge(s.e,s.dir,-1);
+  setData("route",co.length>1?[{type:"Feature",geometry:{type:"LineString",coordinates:co},properties:{}}]:[])}
+
+function playerChoose(m,n){
+  R.node=n;
+  if(R.bus){
+    const b=R.bus,lastSeg=b.i>=b.segs.length-1;
+    if(lastSeg||(b.exit&&b.stops.has(n))){leaveBus(n);return pickFree(m,n)}
+    if(b.stops.has(n))feed("🚏 "+(D.stops[n]||"halte"));
+    b.i++;const s=b.segs[b.i];return{o:{e:s.e,dir:s.dir},d:0}}
+  return pickFree(m,n)}
+function pickFree(m,n){
+  const op=options(n,m.e,m.dir);if(!op.length){setTimeout(junction,0);return null}
+  const q=op.length===1?op[0]:pick(op,R.want);
+  if(op.length>1)R.want=null;
+  setTimeout(junction,0);return q}
+
+function newRun(o){
+  // o: {role, seed, multi, start, idx}
+  const r=rng(o.seed);
+  let node=o.start;
+  if(node==null){
+    if(o.role==="h")node=POLICE.node;
+    else{const c=[];for(let i=0;i<NN;i++)if(POLICE_F[i]>900&&POLICE_F[i]<2100&&ADJ[i].length>1)c.push(i);node=c[Math.floor(r()*c.length)]}
+  }
+  R=Object.assign(mover(node,o.idx||0),{role:o.role,multi:!!o.multi,seed:o.seed,t:0,hunger:o.role==="h"?1:.7,sleep:1,boost:o.role==="h"?1:.5,tune:1,energy:0,cash:15+(o.multi?5*Math.max(0,net.players.filter(p=>!p.w).length-2):0),look:newLook(),known:[null,null,null,null],fugLook:null,civD:1e9,want:null,bus:null,busy:null,hold:o.role==="h"?6:0,
+    node,goalF:null,goalNode:null,nextPing:15,cloak:0,cd:{},reveal:0,spotted:false,nearD:1e9,dangerD:1e9,hear:false,stats:{eat:0,sleep:0,bus:0,pin:0},from:o.start});
+  clues=[];bots=[];others.forEach(p=>{p.seen=0});makeCivs(o.seed);
+  // geld op straat: briefjes van 5 en een paar geldtassen
+  cash=[];const c2=[];for(let i=0;i<NN;i++)if(Math.hypot(nx(i),ny(i))<2600&&ADJ[i].length>1)c2.push(i);
+  for(let i=0;i<46&&o.role==="f";i++){const n=c2[Math.floor(r()*c2.length)];cash.push({t:"cash",node:n,x:nx(n),y:ny(n),bag:i>=40,em:i>=40?"💰":"💶",name:i>=40?"geldtas":"briefje",gone:0})}
+  drawCash();
+  $("feed").textContent="";$("acts").textContent="";actKey="";$("busy").hidden=true;$("chooser").hidden=true;$("threat").hidden=true;
+  $("role").className="stat "+o.role;$("role").firstElementChild.textContent=o.role==="f"?"Vluchter":"Jager";$("cash").hidden=o.role!=="f";
+  showLook();B.textContent=o.role==="h"?"🚨 SIRENE":"TURBO";B.classList.toggle("siren",o.role==="h");$("nb").firstChild.textContent=o.role==="h"?"🚨":"⚡";
+  if(fxOn){FX.clearRiders();FX.setBeams([])}
+  clueMk.remove();setData("route",[]);
+  camB=R.h;junction();
+  for(const s of ["home","join","lobby","end"])$(s).hidden=true;
+  $("hud").hidden=false;T.hidden=false;hud(0);
+  if(!fxOn)meMk.setLngLat(toLL(R)).addTo(map);
+  map.flyTo({center:toLL(R),bearing:R.h,pitch:64,zoom:16.7,padding:{top:innerHeight*.22,bottom:0,left:0,right:0},duration:2600,essential:true});
+  if(fxOn){FX.focus(R.x,R.y);FX.rider("me",{x:R.x,y:R.y,h:R.h,color:o.role==="f"?"#ff4fa3":"#3df2ff",look:o.role==="f"?lookHex(R.look):null,carry:o.role==="f"})}
   mode="count";
-  map.flyTo({center:toLL(R),bearing:R.h,pitch:72,zoom:16.3,padding:{top:innerHeight*.34,bottom:0,left:0,right:0},duration:2800,essential:true});
-  const C=$("count");C.hidden=false;let n=3;
-  const tick=()=>{C.innerHTML=`<span>${n||"GO"}</span>`;tone(n?440:880,.18,"square",.07);
-    if(n--)setTimeout(tick,900);else{setTimeout(()=>C.hidden=true,700);map.stop();mode="run";T.hidden=false;last=performance.now();setTimeout(()=>$("hint").style.opacity=0,5000)}};
-  tick();
+  const startAt=o.multi?net.startAt:srvNow()+3200;R.startAt=startAt;
+  const C=$("count");C.hidden=false;let shown=-1;
+  toast(o.role==="f"?"🏃":"🚓",o.role==="f"?"Jij bent de VLUCHTER":"Jij bent JAGER",o.role==="f"?"Je hebt €"+R.cash+" contant, een hotel kost €"+PRICE.sleep+" vooraf. Elke 30 s zien de jagers je even.":"De vluchter krijgt 6 seconden voorsprong. Volg de aanwijzingen.");
+  const iv=setInterval(()=>{
+    if(!R||R.startAt!==startAt||mode!=="count"){clearInterval(iv);C.hidden=true;return}
+    const left=Math.ceil((startAt-srvNow())/1000);
+    if(left!==shown){shown=left;C.innerHTML=`<span>${left>0?left:"GO"}</span>`;tone(left>0?440:880,.18,"square",.07)}
+    if(left<=0){clearInterval(iv);setTimeout(()=>C.hidden=true,700);map.stop();mode="run";last=performance.now();
+      if(!o.multi){spawnBot();spawnBot()}}
+  },100);
 }
-function toast(em,title,sub,pts){
-  const t=$("toast");t.querySelector(".em").textContent=em;t.querySelector("b").textContent=title;t.querySelector("small").textContent=sub;t.querySelector("em").textContent=pts;
-  t.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("show"),2600);
+function drawCash(){
+  const live=cash.filter(c=>!c.gone);
+  setData("cash",live.map(c=>({type:"Feature",geometry:{type:"Point",coordinates:toLL(c)},properties:{}})));
+  if(fxOn)FX.setPois(PLACES.concat(live))}
+
+/* ---------- burgers: scooters die door Zeist rijden ---------- */
+// Ze rijden bij elke speler precies hetzelfde: vaste stapjes van 0,1 s op de gedeelde rondetijd, met een eigen
+// toevalsreeks uit het rondegetal. Jagers kunnen zich dus vergissen en de verkeerde aanhouden.
+const CIVN=90,CTICK=.1;
+function makeCivs(seed){
+  const r=rng(seed^0x51ED),pool=[];for(let i=0;i<NN;i++)if(nx(i)*nx(i)+ny(i)*ny(i)<1400*1400&&ADJ[i].length>1)pool.push(i);
+  civs=[];civTick=0;
+  for(let i=0;i<CIVN;i++){const n=pool[Math.floor(r()*pool.length)];
+    const c=Object.assign(mover(n,Math.floor(r()*4)),{id:"civ"+i,r:rng(seed+i*7919),sp:20+r()*9,look:LOOK.map(()=>Math.floor(r()*KLEUR.length)),checked:false,on:false});
+    c.px=c.rx=c.x;c.py=c.ry=c.y;c.d=1e9;civs.push(c)}}
+function civChoose(c,n){
+  const op=options(n,c.e,c.dir);if(!op.length)return null;
+  const k=c.r();
+  if(nx(n)*nx(n)+ny(n)*ny(n)>1600*1600){let b=op[0],bd=1e18;for(const q of op){const t=q.o.to,d=nx(t)*nx(t)+ny(t)*ny(t);if(d<bd){bd=d;b=q}}return b}   // te ver weg: terug richting centrum
+  return op[Math.floor(k*op.length)]}
+function stepCivs(){
+  const want=Math.floor(R.t/CTICK);let g=0;
+  while(civTick<want&&g++<900){civTick++;for(const c of civs){c.px=c.x;c.py=c.y;advance(c,c.sp*CTICK,civChoose)}}
+  const a=clamp(R.t/CTICK-civTick,0,1);let near=1e9;
+  for(const c of civs){c.rx=c.px+(c.x-c.px)*a;c.ry=c.py+(c.y-c.py)*a;c.d=Math.hypot(c.rx-R.x,c.ry-R.y);if(c.d<near)near=c.d;
+    if(c.d<SEE){c.on=true;if(fxOn)FX.rider(c.id,{x:c.rx,y:c.ry,h:c.h,color:NEUT,look:lookHex(c.look),carry:true})}
+    else if(c.on){c.on=false;fxOn&&FX.dropRider(c.id)}}
+  R.civD=near}
+
+/* ---------- aanhouden: de jager kiest zelf wie hij staande houdt ---------- */
+function suspect(){
+  if(R.role!=="h"||!R.multi||R.cd.arr>R.t)return null;
+  let best=null,bd=45;
+  for(const c of civs)if(!c.checked&&c.d<bd){bd=c.d;best={c,look:c.look,id:c.id}}
+  const o=others.get(net.fug);
+  if(o&&o.seen&&R.t-o.seen<1.6&&!o.bus){const d=dist(o,R);if(d<bd)best={fug:1,look:R.fugLook,id:"fug"}}
+  return best}
+function arrest(sus){
+  R.cd.arr=R.t+2;
+  if(sus.fug){netSend({t:"ev",k:"arrest",n:"",x:0,y:0});toast("🚔","Staande houden…","Is dit de vluchter?");tone(520,.12,"square",.06);return}
+  sus.c.checked=true;R.busy={k:"pv",t:6,dur:6};R.v=0;$("busy").hidden=false;$("busy").firstElementChild.textContent="📝 Verkeerde verdachte! Proces-verbaal…";
+  netSend({t:"ev",k:"wrong",n:"",x:0,y:0});feed("🚔 Dat was een onschuldige burger",true);tone(160,.4,"sawtooth",.07,-60);buzz([80,40,80])}
+
+/* ---------- sporen en aanwijzingen ---------- */
+const CLUE={eat:n=>"💳 De vluchter pinde bij "+n,sleep:n=>"💳 De vluchter pinde in "+n,bus:n=>"💳 De vluchter checkte in op lijn "+n,drink:n=>"💳 De vluchter pinde bij "+n,gas:n=>"💳 De vluchter pinde bij "+n,tune:n=>"💳 De vluchter pinde bij "+n,
+  bag:n=>"🚨 Alarm: geldtas gestolen "+op(n),ping:n=>"📡 Gezien "+op(n),scan:n=>"🚓 Opsporing: gezien "+op(n),id:()=>"🏛️ Nieuwe identiteit: het signalement vervalt"};
+const SELF={ping:"Je bent gezien ",scan:"Opsporing! Gezien ",bag:"Alarm! Ze weten dat je "};
+// "op de Slotlaan", maar "op De Heuvel" en "in een zijstraat"
+const op=n=>n==="een zijstraat"?"in een zijstraat":/^(de|het|den|'t) /i.test(n)?"op "+n:"op de "+n;
+function feed(text,red){const f=$("feed"),d=el(red?"red":"");d.textContent=text;f.prepend(d);while(f.children.length>2)f.lastChild.remove();if(f.children[1])f.children[1].classList.add("old");setTimeout(()=>d.classList.add("old"),6000)}
+// De vluchter laat een spoor achter. Jagers krijgen meteen de naam van de plek; het punt op de kaart volgt pas
+// zeven tellen later. Wie Zeist kent, is er dus eerder.
+function emitClue(k,name){
+  R.reveal=2.5;
+  if(R.multi)netSend({t:"ev",k,n:name,x:Math.round(R.x),y:Math.round(R.y)});
+  else for(const b of bots){b.goal=R.node;b.hot=5}
+  feed("👁️ "+(SELF[k]?SELF[k]+op(name)+(k==="bag"?" bent":""):"Je pinbetaling bij "+name+" is gezien"),true);
+  tone(180,.25,"sawtooth",.05,-60)}
+function gotClue(m){
+  if(m.k==="look"){const i=m.x|0,c=m.y|0;if(!LOOK[i]||!KLEUR[c])return;R.known[i]=c;showLook();feed("👀 Getuige: de vluchter heeft een "+KLEUR[c][0]+" "+LOOK[i][1]);tone(740,.1,"triangle",.05);return}
+  feed((CLUE[m.k]||CLUE.ping)(m.n),false);chord([880,660],90);buzz(40);
+  if(m.k==="id"){R.known=[null,null,null,null];showLook();return}
+  clues.push({x:m.x,y:m.y,k:m.k,t:R.t,at:R.t+(m.k==="ping"||m.k==="scan"?0:7),shown:false})}
+function showClues(){
+  for(const c of clues)if(!c.shown&&R.t>=c.at){c.shown=true;
+    R.goalNode=nearestNode(c).n;R.goalF=fieldTo(R.goalNode);
+    clueMk.setLngLat(toLL(c)).addTo(map);if(fxOn)FX.setBeams([{x:c.x,y:c.y,color:"#ff3355",em:"👁️",big:true}]);junction()}}
+
+/* ---------- signalement: elke stop verraadt één kenmerk ---------- */
+function leak(){
+  const open=[0,1,2,3].filter(i=>R.known[i]==null);if(!open.length)return;
+  const i=open[Math.floor(Math.random()*open.length)],c=R.look[i];R.known[i]=c;showLook();
+  if(R.multi)netSend({t:"ev",k:"look",n:KLEUR[c][0]+" "+LOOK[i][1],x:i,y:c});
+  feed("👀 Een getuige onthoudt je "+KLEUR[c][0]+" "+LOOK[i][1],true)}
+function showLook(){
+  const k=R.known,n=knownN();
+  $("look").textContent=R.role==="f"?"👤 signalement: "+n+"/4 bekend":"👤 "+(n?k.map((v,i)=>v!=null?LOOK[i][0]+" "+KLEUR[v][2]:null).filter(Boolean).join(" · "):"signalement onbekend")}
+
+/* ---------- betalen: contant verraadt niet waar je was, pinnen wel ---------- */
+function pay(k,p){
+  if(R.role!=="f")return;
+  const cost=PRICE[k];
+  if(R.cash>=cost)R.cash-=cost;else{R.stats.pin++;emitClue(k,k==="bus"?p:p.name)}
+  leak()}
+const payTxt=k=>R.role!=="f"?"":R.cash>=PRICE[k]?"€"+PRICE[k]+" contant, geen spoor":"💳 pinnen: de jagers zien het";
+const isPin=k=>R.role==="f"&&R.cash<PRICE[k];
+
+/* ---------- acties bij echte plekken ---------- */
+const ACT={
+  f:p=>R.hunger<.85&&{label:p.em+" Eten · "+p.name,k:"eat",go:()=>busy("eat",2.5,p)},
+  s:p=>R.energy<=0&&{label:"🥤 Energiedrank · "+p.name,k:"drink",go:()=>{pay("drink",p);R.energy=10;R.hunger=Math.min(1,R.hunger+.12);toast("🥤","Energiedrank","10 seconden extra snel.");chord([659,880,1175]);burst("#8dff6a")}},
+  h:p=>R.sleep<.85&&{label:"🏨 Slapen · "+p.name,k:"sleep",sub:R.role==="f"?(R.cash>=PRICE.sleep?"€"+PRICE.sleep+" contant vooraf · ":"💳 pinnen: ze weten waar je ligt · ")+SLEEP+" tellen":SLEEP+" tellen",go:()=>busy("sleep",SLEEP,p)},
+  g:p=>R.boost<.9&&{label:"⛽ Tanken · "+p.name,k:"gas",go:()=>{pay("gas",p);R.boost=1;toast("⛽","Vol getankt",p.name+": turbo op 100%.");chord([523,784]);burst("#ffd84d")}},
+  b:p=>!R.cd["b"+p.node]&&R.tune<1.17&&{label:"🔧 Tunen · "+p.name,k:"tune",go:()=>{pay("tune",p);R.cd["b"+p.node]=1;R.tune+=.06;toast("🔧","Scooter getuned",p.name+": 6% sneller.");chord([659,988]);burst("#b48cff")}},
+  p:p=>R.role==="h"&&!(R.cd.scan>R.t)&&{label:"🚓 Opsporing aanvragen",sub:"De politie zoekt de vluchter",go:()=>{R.cd.scan=R.t+40;netSend({t:"ev",k:"scan",n:"",x:0,y:0});toast("🚓","Opsporing aangevraagd","De politie zoekt de vluchter voor je.")}},
+  t:p=>R.role==="f"&&!(R.cd.id>R.t)&&{label:"🏛️ Nieuwe identiteit",sub:"Signalement weg, 2 pings missen",go:()=>{R.cd.id=R.t+90;R.cloak=2;R.look=newLook();R.known=[null,null,null,null];R.skinT=0;showLook();if(R.multi)netSend({t:"ev",k:"id",n:"",x:0,y:0});toast("🏛️","Nieuwe identiteit","Je signalement is gewist en de volgende 2 pings missen je.");chord([440,554,659]);burst("#ffffff")}},
+  bus:p=>!(R.cd.bus>R.t)&&{label:"🚌 Bus · "+p.name,k:"bus",bus:1,go:()=>openBus(p)},
+  cash:c=>c.bag&&!c.gone&&{label:"💰 Geldtas pakken · €30",sub:"🚨 Er gaat een alarm af",pin:1,go:()=>{c.gone=R.t+90;R.cash+=30;drawCash();emitClue("bag",streetOf(c.node));leak();burst("#ffd84d");chord([784,988,1319])}}
+};
+const PRIO={bus:3,f:5,h:6,s:4,g:2,b:1,p:7,t:7,cash:4};
+let actKey="";
+function updateActs(){
+  const box=$("acts");
+  if(R.bus){const k="bus"+(R.bus.exit?1:0);if(actKey!==k){actKey=k;box.textContent="";const b=document.createElement("button");b.className="out";b.textContent=R.bus.exit?"✓ Je stapt uit bij de volgende halte":"🛑 UITSTAPPEN bij de volgende halte";b.onpointerdown=e=>{e.preventDefault();R.bus.exit=true;tone(600,.08)};box.append(b)}return}
+  if(R.busy&&R.busy.k==="sleep"){if(actKey!=="bed"){actKey="bed";box.textContent="";const b=document.createElement("button");b.className="out";b.textContent="🏃 UIT BED SPRINGEN";b.onpointerdown=e=>{e.preventDefault();wake()};box.append(b)}return}
+  if(R.busy||R.hold>0){if(actKey){actKey="";box.textContent=""}return}
+  const list=[];
+  for(const p of PLACES.concat(cash)){if(Math.min(Math.hypot(p.x-R.x,p.y-R.y),Math.hypot(nx(p.node)-R.x,ny(p.node)-R.y))>66)continue;const a=ACT[p.t]&&ACT[p.t](p);if(a)list.push({a,pr:PRIO[p.t]+(p.t==="f"?(1-R.hunger)*4:p.t==="h"?(1-R.sleep)*5:0)})}
+  const sus=suspect();if(sus)list.push({a:{label:"🚔 ARRESTEER",key:sus.id,sub:lookTxt(sus.look),pin:1,go:()=>arrest(sus)},pr:20});
+  list.sort((a,b)=>b.pr-a.pr);const top=list.filter((q,i)=>list.findIndex(z=>z.a.label===q.a.label)===i).slice(0,2),k=top.map(q=>q.a.label+(q.a.key||"")+(q.a.k?isPin(q.a.k):"")).join("|");
+  if(k===actKey)return;actKey=k;box.textContent="";
+  for(const q of top){const a=q.a,b=document.createElement("button"),s=document.createElement("small");
+    b.textContent=a.label;s.textContent=a.sub||(a.k?payTxt(a.k):"");if(s.textContent)b.append(s);
+    b.className=a.bus?"bus":(a.pin||(a.k&&isPin(a.k)))?"pin":"";
+    b.onpointerdown=e=>{e.preventDefault();actKey="";box.textContent="";a.go()};box.append(b)}
+  if(top.length)tone(990,.05,"triangle",.04)}
+function busy(k,dur,p){
+  R.busy={k,t:dur,dur,p};R.v=0;
+  $("busy").hidden=false;$("busy").firstElementChild.textContent=k==="eat"?p.em+" Eten bij "+p.name:"😴 Slapen in "+p.name;
+  pay(k,p)}
+// eerder opstaan kan altijd; je houdt de rust die je al had, je geld ben je kwijt
+function wake(){
+  if(!R.busy||R.busy.k!=="sleep")return;
+  const f=1-R.busy.t/R.busy.dur;R.sleep+=(1-R.sleep)*f;R.busy=null;$("busy").hidden=true;actKey="";
+  feed("🏃 Je springt uit bed, "+Math.round(f*100)+"% uitgerust",true);tone(300,.1,"triangle",.06)}
+function busyDone(){
+  const{k}=R.busy;R.busy=null;$("busy").hidden=true;
+  if(k==="pv")return;
+  if(k==="eat"){R.hunger=1;R.stats.eat++}else{R.sleep=1;R.stats.sleep++}
+  chord([523,659,784]);burst(k==="sleep"?"#3df2ff":"#ff4fa3")}
+const burst=c=>fxOn&&FX.burst(R.x,R.y,c);
+
+/* ---------- bus: echte lijnen, van halte naar halte over de weg ---------- */
+function openBus(stop){
+  const list=$("chlist");list.textContent="";$("chstop").textContent="Halte "+stop.name+". "+(R.role==="f"?payTxt("bus")+". ":"")+"Onderweg kun je bij elke halte uitstappen.";
+  for(const l of LINES){const i=l.stops.indexOf(stop.node);if(i<0)continue;
+    for(const[dirName,seq]of[[l.b,l.stops.slice(i)],[l.a,l.stops.slice(0,i+1).reverse()]]){
+      if(seq.length<2)continue;
+      const b=document.createElement("button");b.className="btn";b.innerHTML=`<span class="em">🚌</span><span><b></b><small></small></span>`;
+      b.querySelector("b").textContent="Lijn "+l.ref+" → "+dirName;b.querySelector("small").textContent=(seq.length-1)+" haltes, eerst "+D.stops[seq[1]];
+      b.onclick=()=>boardBus(l,seq,stop);list.append(b)}}
+  if(!list.children.length){toast("🚌","Hier stopt nu geen bus","Probeer een andere halte.");return}
+  R.busy={k:"menu",t:1e9,dur:1e9};R.v=0;$("chooser").hidden=false}
+$("chcancel").onclick=()=>{$("chooser").hidden=true;if(R)R.busy=null};
+function boardBus(line,seq,stop){
+  $("chooser").hidden=true;R.busy=null;
+  const segs=[];for(let i=0;i<seq.length-1;i++)segs.push(...pathEdges(seq[i],seq[i+1]));
+  if(!segs.length)return;
+  R.bus={line:line.ref,segs,i:0,stops:new Set(seq.slice(1)),exit:false};
+  R.e=segs[0].e;R.dir=segs[0].dir;R.s=0;R.v=BUSV*.4;R.stats.bus++;actKey="";
+  toast("🚌","Lijn "+line.ref,"Tik UITSTAPPEN vóór de halte waar je eruit wilt.");chord([392,523,659]);
+  pay("bus",line.ref+" bij "+stop.name)}
+function leaveBus(n){R.bus=null;R.cd.bus=R.t+8;R.v=8;actKey="";toast("🚏","Uitgestapt",D.stops[n]||streetOf(n));tone(500,.1,"triangle",.06)}
+
+/* ---------- bots (solo): jagers die vanaf het politiebureau komen ---------- */
+function spawnBot(){
+  const b=Object.assign(mover(POLICE.node,bots.length),{id:"bot"+bots.length,goal:null,hold:bots.length<2?6:2,flip:0,siren:false,fuel:1,hot:0,chk:new Set()});
+  bots.push(b);if(bots.length>2){feed("🚓 Extra jager vertrokken van het politiebureau",true);tone(240,.3,"sawtooth",.05)}}
+function botChoose(b,n){
+  const op=options(n,b.e,b.dir);if(!op.length)return null;
+  if(b.goal===n)b.goal=null;
+  if(b.goal==null||Math.random()<.1)return op[Math.floor(Math.random()*op.length)];
+  const G=fieldTo(b.goal);let best=op[0],bc=1e12;for(const q of op){const c=EDG[q.o.e].len+G[q.o.to];if(c<bc){bc=c;best=q}}
+  return best}
+function stepBots(dt){
+  const sp=V0*Math.min(1.04,.8+.02*Math.floor(R.t/25));
+  for(const b of bots){
+    if(b.hold>0){b.hold-=dt;continue}
+    // tussen burgers val je minder op zolang je signalement niet compleet is; en soms pakt een jager de verkeerde
+    const d=dist(b,R),sees=d<botSight()*(R.civD<40&&knownN()<4?.6:1)+15&&!R.bus;
+    if(!sees)for(const c of civs)if(!b.chk.has(c.id)&&Math.hypot(c.rx-b.x,c.ry-b.y)<30){b.chk.add(c.id);
+      if(Math.random()<(4-knownN())*.12){b.hold=6;b.siren=false;if(d<900)feed("🚔 Een jager houdt de verkeerde scooter aan");break}}
+    if(b.hold>0)continue;
+    if(sees){b.goal=endNode(R.e,R.dir);
+      const hr=b.h*Math.PI/180,dot=(R.x-b.x)*Math.sin(hr)+(R.y-b.y)*Math.cos(hr);   // vluchter achter de bot: omkeren
+      if(dot<-10&&(b.flip-=dt)<=0){b.flip=1.5;b.dir=-b.dir;b.s=EDG[b.e].len-b.s}}
+    // sirene aan zolang ze je zien of net een spoor kregen; de tank raakt leeg en laadt langzaam bij
+    b.hot-=dt;const wantSiren=(sees||b.hot>0)&&(b.siren?b.fuel>0:b.fuel>.5);
+    b.siren=wantSiren;b.fuel=clamp(b.fuel+(wantSiren?-.2:.05)*dt,0,1);
+    b.v+=clamp(sp*(b.siren?1.22:1)-b.v,-60*dt,26*dt);
+    advance(b,b.v*dt,botChoose);
+    if(dist(b,R)<TAG&&!R.bus&&R.t>2)return caught()}}   // jagers van het spel pakken je bij aanraking
+
+/* ---------- netwerk ---------- */
+const WS="wss://zeist-rush-duel.erik-56e.workers.dev/r/";
+let net=null;
+function netSend(o){if(net&&net.ws.readyState===1)net.ws.send(JSON.stringify(o))}
+function connect(code){
+  const name=($("name").value.trim()||"Speler").slice(0,14);save.name=name;store();
+  $("jmsg").textContent="Verbinden…";
+  let ws;try{ws=new WebSocket(WS+code+"?n="+encodeURIComponent(name))}catch(e){$("jmsg").textContent="Verbinden lukt niet.";return}
+  const n={ws,code,me:null,players:[],off:0,phase:"lobby",fug:"",startAt:0};net=n;
+  n.ka=setInterval(()=>ws.readyState===1&&ws.send("ping"),20000);
+  ws.onmessage=e=>{if(net!==n||e.data==="pong")return;let m;try{m=JSON.parse(e.data)}catch(x){return}onNet(m)};
+  ws.onclose=()=>{clearInterval(n.ka);if(net!==n)return;const was=mode;net=null;clearOthers();
+    if(was==="run"||was==="count"||was==="lobby"){if(was!=="lobby")stopRun();home();toast("📡","Verbinding verbroken","Je bent uit de kamer.")}else $("jmsg").textContent="Verbinden lukt niet. Check je internet."}}
+function leaveRoom(){if(net){const n=net;clearInterval(n.ka);net=null;try{n.ws.close()}catch(e){}}clearOthers()}
+function clearOthers(){others.forEach((p,id)=>{p.tag&&p.tag.remove();fxOn&&FX.dropRider(id)});others.clear()}
+function onNet(m){
+  if(m.now)net.off=m.now-Date.now();
+  if(m.t==="you"){net.me=m.id;return}
+  if(m.t==="full"){$("jmsg").textContent="Deze kamer zit vol.";return}
+  if(m.t==="room"||m.t==="start"||m.t==="over"){
+    net.players=m.players;net.phase=m.phase;net.fug=m.fug;net.startAt=m.startAt;
+    const ids=new Set(m.players.map(p=>p.id));for(const[id,p]of others)if(!ids.has(id)){p.tag&&p.tag.remove();fxOn&&FX.dropRider(id);others.delete(id)}
+    for(const p of m.players)if(p.id!==net.me){let o=others.get(p.id);if(!o){o={seen:0};others.set(p.id,o)}o.n=p.n;o.c=p.c}
+    if(m.t==="start"){const meP=m.players.find(p=>p.id===net.me);if(meP&&!meP.w){const hunters=m.players.filter(p=>p.id!==m.fug);
+      newRun({role:m.fug===net.me?"f":"h",seed:m.seed,multi:true,idx:Math.max(0,hunters.findIndex(p=>p.id===net.me))});return}}
+    if(m.t==="over"){endMulti(m);return}
+    if(mode!=="run"&&mode!=="count")showLobby();
+    return}
+  if(m.t==="ev"&&m.k==="skin"){if(R&&m.id===net.fug)R.fugLook=String(m.n).split("").map(Number).filter(v=>KLEUR[v]).slice(0,4);return}
+  if(mode!=="run"||!R)return;
+  if(m.t==="p"){const o=others.get(m.id);if(!o)return;if(!o.seen||R.t-o.seen>1.5){o.x=m.x;o.y=m.y}o.tx=m.x;o.ty=m.y;o.h=m.h;o.b=m.b;o.bus=m.bus;o.seen=R.t||.01;return}
+  if(m.t==="ev"){
+    if(m.k==="scan"&&!m.n){if(R.role==="f"){if(R.cloak>0){R.cloak--;feed("🏛️ Opsporing liep dood op je nieuwe identiteit")}else emitClue("scan",streetOf(R.node))}return}
+    if(m.k==="arrest"){const o=others.get(m.id);if(R.role==="f"&&o&&o.seen&&dist(o,R)<75&&!R.bus&&R.t>2)netSend({t:"caught",by:m.id});return}
+    if(m.k==="wrong"){feed("🚔 "+((others.get(m.id)||{}).n||"Een jager")+" hield de verkeerde scooter aan",R.role!=="f");if(R.role==="f")chord([659,784]);return}
+    if(R.role==="h"&&m.id===net.fug)gotClue(m)}
 }
+function showLobby(){
+  for(const s of ["home","join","end"])$(s).hidden=true;$("hud").hidden=true;T.hidden=true;$("lobby").hidden=false;mode="lobby";
+  $("code").textContent=net.code;$("lpill").textContent="Kamer · "+net.players.length+" speler"+(net.players.length===1?"":"s");
+  const L=$("plist");L.textContent="";
+  [...net.players].sort((a,b)=>b.s-a.s).forEach(p=>{const d=document.createElement("div"),i=document.createElement("i"),s=document.createElement("span"),e=document.createElement("em");
+    i.style.background=p.c;s.textContent=p.n+(p.id===net.me?" (jij)":"")+(p.w?" · kijkt mee":"");e.textContent=p.s?p.s+" pt":"";d.append(i,s,e);L.append(d)});
+  const run=net.phase==="run";
+  $("go").disabled=run||net.players.length<2;
+  $("go").firstElementChild.textContent=run?"Ronde bezig…":net.players.length<2?"Wacht op een tweede speler":"START";
+}
+function endMulti(m){
+  if(mode!=="run"&&mode!=="count"){showLobby();return}
+  const fug=m.players.find(p=>p.id===m.fug),by=m.players.find(p=>p.id===m.by),iAmF=m.fug===net.me,fn=fug?fug.n:"De vluchter";
+  stopRun();
+  $("ltitle").textContent=m.win==="f"?(iAmF?"Ontsnapt! 🎉":fn+" is ontsnapt"):m.win==="h"?(m.by===net.me?"Jij hebt 'm! 🚓":iAmF?"Gepakt door "+(by?by.n:"een jager"):(by?by.n:"Een jager")+" pakte "+fn):"De vluchter is vertrokken";
+  $("lmsg").textContent=m.win==="x"?"Deze ronde vervalt. Start een nieuwe.":"Na "+fmtT(m.sec)+". In de volgende ronde is iemand anders de vluchter.";
+  const won=m.win==="f"?iAmF:m.win==="h"&&!iAmF;
+  if(won)chord([523,659,784,1047]);else tone(200,.5,"sawtooth",.08,-120);
+  if(m.win==="h")flash("#ff3355",.6);
+  showLobby();
+}
+
+/* ================= Stap ================= */
+function step(dt){
+  R.t=R.multi?clamp((srvNow()-R.startAt)/1000,0,DUR):R.t+dt;
+  {const k=R.role==="h"?.5:1;R.hunger=Math.max(0,R.hunger-k*dt/72);R.sleep=Math.max(0,R.sleep-k*dt/150)}   // jagers krijgen half zo snel honger en slaap
+  R.energy=Math.max(0,R.energy-dt);
+  R.reveal-=dt;R.boosting=false;
+  if(R.hold>0){R.hold=R.multi?6-R.t:R.hold-dt;if(R.hold<=0)toast("🚓","Jagen maar","Volg de aanwijzingen in beeld.")}
+  else if(R.busy){if((R.busy.t-=dt)<=0)busyDone();else $("busy").querySelector("i").style.width=(1-R.busy.t/R.busy.dur)*100+"%"}
+  else{
+    const wantBoost=!R.bus&&(boostHeld||keys[" "])&&R.boost>.02;
+    B.classList.toggle("on",!!wantBoost);
+    R.boost=clamp(R.boost+(wantBoost?(R.role==="h"?-.2:-.26):.018)*dt,0,1);R.boosting=wantBoost;
+    if(wantBoost&&R.role==="h")wail(dt,.035);
+    // honger en slaapgebrek remmen geleidelijk af, een energiedrank maakt sneller
+    const slow=(.55+.45*clamp(R.hunger/.4,0,1))*(.6+.4*clamp(R.sleep/.3,0,1));
+    const target=R.bus?BUSV:V0*R.tune*slow*(wantBoost?1.5:1)*(R.energy>0?1.35:1);
+    R.v+=clamp(target-R.v,-70*dt,(R.bus?40:30)*dt);
+    advance(R,R.v*dt,playerChoose)}
+  if(mode!=="run")return;
+
+  stepCivs();
+  if(R.role==="f"){
+    let nd=1e9,np=null,sd=1e9,sp=null;                                 // dichtstbijzijnde jager, en dichtstbijzijnde sirene
+    const mark=(p,d,siren)=>{p.d=d;if(d<nd){nd=d;np=p}if(siren&&d<sd){sd=d;sp=p}};
+    for(const b of bots)mark(b,dist(b,R),b.siren);
+    for(const o of others.values())if(o.seen&&R.t-o.seen<3)mark(o,dist(o,R),o.b);
+    if(R.multi&&R.t>=(R.skinT||0)){R.skinT=R.t+4;netSend({t:"ev",k:"skin",n:R.look.join(""),x:0,y:0})}   // hoe je eruitziet, zodat jagers je scooter kunnen tekenen
+    const spotted=nd<VIS&&!R.bus;
+    if(spotted&&!R.spotted){feed("👀 Een jager kan je zien. Val niet op!",true);tone(200,.2,"sawtooth",.06)}
+    // een stille jager merk je pas dichtbij op, een sirene hoor je van ver
+    const hear=sd<HEAR;R.spotted=spotted;R.dangerD=nd;
+    if(nd<SEE){R.near=np;R.nearD=nd;R.hear=hear&&np===sp}else if(hear){R.near=sp;R.nearD=sd;R.hear=true}else{R.near=null;R.hear=false}
+    if(hear){wail(dt,.02+.07*(1-sd/HEAR));if(!(R.cd.sir>R.t)){R.cd.sir=R.t+12;feed("🚨 Je hoort een sirene!",true);buzz(60)}}
+    $("sir").style.opacity=hear?.35+.6*(1-sd/HEAR):0;
+    if(dist(R,POLICE)<110&&!R.bus&&!(R.cd.pol>R.t)){R.cd.pol=R.t+25;emitClue("scan",streetOf(R.node))}
+    if(R.t>=R.nextPing){R.nextPing+=30;if(R.cloak>0){R.cloak--;feed("🏛️ Ping gemist dankzij je nieuwe identiteit")}else emitClue("ping",streetOf(R.node))}
+    // geld op straat
+    let ch=false;for(const c of cash){if(c.gone){if(R.t>c.gone){c.gone=0;ch=true}}else if(!c.bag&&!R.bus&&Math.hypot(c.x-R.x,c.y-R.y)<26){c.gone=R.t+60;R.cash+=5;ch=true;tone(1200,.08,"triangle",.07);burst("#ffd84d")}}
+    if(ch)drawCash();
+    if(!R.multi){stepBots(dt);if(mode!=="run")return;if(bots.length<7&&R.t>40*(bots.length-1))spawnBot()}
+    // pas als het echt nodig is wijst het spel de weg naar eten of een bed
+    const need=R.hunger<.3?FOOD_F:R.sleep<.3?HOTEL_F:null;if(need!==R.goalF){R.goalF=need;junction()}
+  }else showClues();
+
+  for(const[id,o]of others){
+    const live=o.seen&&R.t-o.seen<1.6,isF=id===net.fug;
+    if(live){const k=Math.min(1,dt*8);o.x+=(o.tx-o.x)*k;o.y+=(o.ty-o.y)*k}
+    // de vluchter ziet er voor jagers uit als elke andere scooter: geen naam, alleen zijn echte kleuren, en pas binnen zichtafstand
+    if(live&&(isF?dist(o,R)<VIS:shown(o,o.b))){
+      if(fxOn)FX.rider(id,isF?{x:o.x,y:o.y,h:o.h,color:o.bus?"#ffffff":NEUT,look:o.bus?null:lookHex(R.fugLook),boost:o.b,carry:!o.bus}:{x:o.x,y:o.y,h:o.h,color:o.c,boost:o.b,siren:o.b});
+      if(!isF){if(!o.tag)o.tag=new maplibregl.Marker({element:el("tag"),anchor:"bottom"});o.tag.getElement().textContent=o.n;o.tag.setLngLat(toLL(o)).addTo(map)}
+      else if(o.tag){o.tag.remove();o.tag=null}}
+    else{o.tag&&o.tag.remove();fxOn&&FX.dropRider(id)}}
+  for(const b of bots){
+    if(!shown(b,b.siren)){b.tag&&b.tag.remove();fxOn&&FX.dropRider(b.id);continue}
+    if(fxOn)FX.rider(b.id,{x:b.x,y:b.y,h:b.h,color:"#ff3355",boost:b.siren,siren:b.siren});
+    else{if(!b.tag)b.tag=new maplibregl.Marker({element:el("tag red","🚓")});b.tag.setLngLat(toLL(b)).addTo(map)}}
+
+  camB+=angDiff(R.h,camB)*Math.min(1,dt*3.6);
+  map.jumpTo({center:toLL(R),bearing:camB,pitch:R.boosting?67:64,zoom:R.bus?16.1:16.7-(R.boosting?.15:0)});
+  if(fxOn){FX.focus(R.x,R.y);FX.rider("me",{x:R.x,y:R.y,h:R.h,color:R.bus?"#ffffff":R.role==="f"?"#ff4fa3":"#3df2ff",look:R.role==="f"&&!R.bus?lookHex(R.look):null,boost:R.boosting||!!R.bus||R.energy>0,siren:R.role==="h"&&R.boosting,carry:R.role==="f"&&!R.bus})}
+  else{meMk.setLngLat(toLL(R));meMk.getElement().style.rotate=(angDiff(R.h,camB)-45)+"deg"}
+  hud(dt);
+  if(R.multi&&(R.sendT=(R.sendT||0)-dt)<=0){R.sendT=.14;netSend({t:"p",x:R.x,y:R.y,h:R.h,b:R.boosting?1:0,bus:R.bus?1:0,v:R.role==="h"||R.spotted||R.reveal>0?1:0})}
+}
+const shown=(p,siren)=>R.role!=="f"||p.d<SEE||(siren&&p.d<HEAR);
+// sirene: tweetonig, harder naarmate hij dichterbij is
+function wail(dt,vol){if((R.wailT=(R.wailT||0)-dt)<=0){R.wailT=.42;R.wailHi=!R.wailHi;tone(R.wailHi?880:660,.4,"sine",vol)}}
+let hudT=0;
+function hud(dt){
+  const set=(id,v)=>{const n=$(id);n.querySelector("i").style.width=v*100+"%";n.classList.toggle("low",v<.25&&id!=="nb")};
+  set("nh",R.hunger);set("ns",R.sleep);set("nb",R.boost);
+  $("clock").textContent=R.multi?fmtT(DUR-R.t):fmtT(R.t);$("cash").textContent="💶 €"+R.cash+" contant";
+  $("street").textContent=R.bus?"🚌 Lijn "+R.bus.line:(EDG[R.e].name||"");
+  for(const[id,w]of[["bL","L"],["bS","S"],["bR","R"]]){const b=$(id);b.classList.toggle("off",!J.has[w]||!!R.bus);b.classList.toggle("on",R.want===w);b.classList.toggle("hint",!R.bus&&!J.back&&J.hint===w&&R.want!==w)}
+  $("bU").classList.toggle("hint",!!J.back&&!R.bus);
+  const th=$("threat"),arrow=(p)=>th.firstElementChild.style.transform=`rotate(${angDiff(Math.atan2(p.x-R.x,p.y-R.y)*180/Math.PI,camB)}deg)`;
+  if(R.role==="f"){const p=R.near;th.hidden=!p;if(p){th.className=R.nearD<250||R.hear?"red":"";arrow(p);th.lastElementChild.textContent=(R.hear?"🚨 Sirene op ":"Jager op ")+fmtD(R.nearD)}
+    const danger=clamp(1-(R.dangerD-40)/200,0,1);$("vig").style.opacity=danger*.8;
+    if(danger>.3&&(R.beepT=(R.beepT||0)-dt)<=0){R.beepT=.6-danger*.42;tone(220,.06,"sawtooth",.04)}}
+  else{const c=clues.filter(q=>q.shown).pop();th.hidden=!c;if(c){th.className="";arrow(c);th.lastElementChild.textContent="Laatst gezien "+Math.round(R.t-c.t)+" s geleden · "+fmtD(dist(c,R))}}
+  if((hudT-=dt)<=0){hudT=.15;updateActs()}
+}
+function toast(em,title,sub){const t=$("toast");t.querySelector(".em").textContent=em;t.querySelector("b").textContent=title;t.querySelector("small").textContent=sub;t.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("show"),3200)}
 function flash(color,o=.5){const f=$("flash");f.style.transition="none";f.style.background=color;f.style.opacity=o;requestAnimationFrame(()=>{f.style.transition="opacity .5s";f.style.opacity=0})}
 
-function step(dt){
-  R.t+=dt;
-  const kb=(keys["arrowright"]||keys["d"]?1:0)-(keys["arrowleft"]||keys["a"]?1:0);
-  const steer=clamp(kb+steerTouch,-1,1);
-  const wantBoost=(boostHeld||keys["arrowup"]||keys["w"]||keys[" "])&&R.boost>0.02;
-  B.classList.toggle("on",!!wantBoost);
-  R.boost=clamp(R.boost+(wantBoost?-.34:.035)*dt,0,1);
-  const base=V0*(1+.03*R.leg),v=base*(wantBoost?1.7:1)*(R.hurt>0?.55:1);
-  R.hurt=Math.max(0,R.hurt-dt);
-  R.h=(R.h+steer*TURN*dt+360)%360;
-  const hr=R.h*Math.PI/180;R.x+=Math.sin(hr)*v*dt;R.y+=Math.cos(hr)*v*dt;
-  R.time-=dt;R.comboT-=dt;
-  if(R.comboT<=0&&R.combo){R.combo=0;$("combo").classList.remove("show")}
-
-  // orbs
-  for(let i=R.orbs.length-1;i>=0;i--)if(dist(R,R.orbs[i])<ORB_R){
-    R.orbs.splice(i,1);R.combo=Math.min(10,R.combo+1);R.maxCombo=Math.max(R.maxCombo,R.combo);R.comboT=3.6;
-    R.score+=50*R.combo;R.boost=clamp(R.boost+.11,0,1);
-    tone(520+R.combo*70,.09,"triangle",.09);buzz(8);
-    const c=$("combo");c.textContent="×"+R.combo;c.classList.add("show");c.classList.remove("bump");void c.offsetWidth;c.classList.add("bump");
-    drawOrbs();
-  }
-  // drop
-  const tgt=ROUTE[R.leg],dT=dist(R,tgt);
-  if(dT<DROP_R){
-    const gold=!!save.claims[tgt.id],pts=(1000+R.combo*100)*(gold?2:1);
-    R.score+=pts;R.got.push(gold?2:1);R.leg++;
-    $("pips").children[R.leg-1].className=gold?"gold":"on";
-    toast(tgt.em,tgt.name,tgt.line,"+"+fmt(pts));flash(gold?"#ffd84d":"#3df2ff",.45);buzz([30,40,60]);
-    [523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.16,"square",.06),i*70));
-    if(R.leg>=DROPS)return finish(true);
-    const nx=ROUTE[R.leg];
-    R.time+=dist(tgt,nx)/V0*1.12+3.5;R.orbs=legOrbs(tgt,nx,DAY+R.leg);drawOrbs();setTarget();
-    if(!R.ghost){const b=R.h*Math.PI/180;R.ghost={x:R.x-Math.sin(b)*480,y:R.y-Math.cos(b)*480};ghostMk.setLngLat(toLL(R.ghost)).addTo(map);
-      setTimeout(()=>mode==="run"&&toast("👻","De Slotgeest is wakker","Hij komt achter je aan. Niet omkijken.",""),2700)}
-  }
-  // geest
-  let gd=9999;
-  if(R.ghost){
-    const g=R.ghost,gv=base*Math.min(1.12,.8+.045*R.leg);gd=dist(R,g);
-    g.x+=(R.x-g.x)/gd*gv*dt;g.y+=(R.y-g.y)/gd*gv*dt;
-    if(gd<GHOST_R){
-      R.caught++;R.time-=7;R.combo=0;R.hurt=1.2;$("combo").classList.remove("show");
-      const a=Math.random()*Math.PI*2;g.x=R.x+Math.cos(a)*560;g.y=R.y+Math.sin(a)*560;
-      toast("👻","GEPAKT","De Slotgeest jat 7 seconden.","−7s");flash("#ff3355",.6);buzz([120,60,120]);tone(160,.5,"sawtooth",.1,-110);
-    }
-    ghostMk.setLngLat(toLL(g));
-  }
-  const danger=clamp(1-(gd-90)/330,0,1);
-  $("vig").style.opacity=danger*.85;$("ghostwarn").style.opacity=danger>.35?1:0;
-  if(danger>.35&&(R.beepT=(R.beepT||0)-dt)<=0){R.beepT=.55-danger*.4;tone(220,.06,"sawtooth",.04)}
-
-  // spoor
-  if((R.trailT-=dt)<=0){R.trailT=.05;R.trail.push(toLL(R));if(R.trail.length>26)R.trail.shift();
-    if(R.trail.length>1)setData("trail",[{type:"Feature",geometry:{type:"LineString",coordinates:R.trail},properties:{}}])}
-
-  // camera + HUD
-  camB+=angDiff(R.h,camB)*Math.min(1,dt*5);
-  map.jumpTo({center:toLL(R),bearing:camB,pitch:wantBoost?75:72,zoom:16.3-(wantBoost?.25:0)});
-  droneMk.setLngLat(toLL(R));
-  droneMk.getElement().firstElementChild.style.transform=`rotate(${angDiff(R.h,camB)+steer*14}deg) scale(${wantBoost?1.12:1})`;
-  const brg=Math.atan2(tgt.x-R.x,tgt.y-R.y)*180/Math.PI;
-  $("arrow").style.transform=`rotate(${angDiff(brg,camB)}deg)`;
-  $("navdist").textContent=fmtD(dT);
-  $("score").textContent=fmt(R.score);
-  $("time").querySelector("b").textContent=Math.max(0,R.time).toFixed(1);
-  $("time").classList.toggle("low",R.time<6);
-  $("bar").firstElementChild.style.width=R.boost*100+"%";
-  if(R.time<=0)finish(false);
-}
-
-function finish(all){
-  mode="end";T.hidden=true;boostHeld=false;steerTouch=0;
-  $("vig").style.opacity=0;$("ghostwarn").style.opacity=0;$("hud").hidden=true;$("combo").classList.remove("show");
-  if(all)R.score+=Math.round(R.time)*100;
-  const prev=save.best[DAY]||0,record=R.score>prev;
-  if(record)save.best={[DAY]:R.score};
-  if(save.last!==DAY){save.streak=save.last===DAY-1?save.streak+1:1;save.last=DAY}
-  store();
-  orbit=camB;
-  $("endpill").textContent=`Rush #${DAY} · ${R.got.length}/${DROPS} drops`;
-  $("endtitle").textContent=all?"PERFECTE RUN 🔥":R.got.length>=5?"Lekker gevlogen":R.got.length>=2?"De tijd is op":"De Slotgeest lacht je uit";
-  $("endscore").textContent=fmt(R.score);
-  $("grid").textContent=gridText();
-  $("endline").textContent=(record&&prev?"Nieuw record vandaag. ":"")+(all?`Tijdbonus: ${Math.round(R.time)} s over. `:"")+
-    (R.caught?`${R.caught}× gepakt door de geest. `:"Nooit gepakt. ")+`Beste combo ×${R.maxCombo}.`+
-    (claimCount()?"":" Tip: claim plekken in Straatmodus voor ×2.");
-  $("name").value=save.name||"";
-  $("end").hidden=false;
-  all?[523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>tone(f,.25,"square",.07),i*110)):tone(200,.6,"sawtooth",.08,-140);
-}
-const gridText=()=>Array.from({length:DROPS},(_,i)=>R.got[i]===2?"🟨":R.got[i]?"🟩":"⬛").join("");
-
-/* ================= Delen ================= */
-function shareUrl(){const u=new URL(location.href);u.search="";u.hash="";u.searchParams.set("d",DAY);u.searchParams.set("s",R.score);if(save.name)u.searchParams.set("n",save.name);return u.toString()}
-$("share").onclick=async()=>{
-  save.name=$("name").value.trim().slice(0,14);store();
-  const text=`ZEIST RUSH #${DAY} 🚁\n${gridText()} ${R.got.length}/${DROPS}${R.caught?" 👻".repeat(Math.min(R.caught,3)):""}\n${fmt(R.score)} punten. Versla me dan:`;
-  const url=shareUrl(),lab=$("share").firstElementChild;
-  try{
-    if(navigator.share){await navigator.share({text,url});return}
-    await navigator.clipboard.writeText(text+"\n"+url);lab.textContent="✅ Gekopieerd, plak 'm in de groepsapp";
-  }catch(e){if(e&&e.name==="AbortError")return;lab.textContent="Kopieer de link uit je adresbalk";history.replaceState(null,"",url)}
-  setTimeout(()=>lab.textContent="📣 Daag je vrienden uit",3000);
-};
-(function challenge(){
-  const q=new URLSearchParams(location.search),s=parseInt(q.get("s"),10),d=parseInt(q.get("d"),10);
-  if(!s||!d)return;
-  const n=(q.get("n")||"Iemand").slice(0,14),c=$("challenge");
-  c.hidden=false;c.textContent="";
-  const b=document.createElement("b");b.textContent=n;
-  c.append("⚔️ ",b,d===DAY?` haalde ${fmt(s)} punten op de route van vandaag. Jij bent aan de beurt.`:` haalde ${fmt(s)} punten op Rush #${d}. Vandaag ligt er een nieuwe route: zet een score neer en stuur 'm terug.`);
-})();
+function stopRun(){
+  T.hidden=true;boostHeld=false;$("hud").hidden=true;$("vig").style.opacity=0;$("sir").style.opacity=0;$("chooser").hidden=true;$("count").hidden=true;
+  for(const b of bots)b.tag&&b.tag.remove();others.forEach(o=>o.tag&&o.tag.remove());clueMk.remove();meMk.remove();setData("route",[]);setData("cash",[]);
+  if(fxOn){FX.setBeams([]);FX.setPois(PLACES)}orbit=camB}
+function caught(){
+  if(mode!=="run")return;
+  flash("#ff3355",.7);buzz([120,60,200]);tone(160,.6,"sawtooth",.1,-110);if(fxOn)FX.burst(R.x,R.y,"#ff3355",120);
+  mode="end";stopRun();
+  const sec=Math.floor(R.t),prev=save.best[DAY]||0;
+  if(sec>prev)save.best={[DAY]:sec};
+  if(save.last!==DAY){save.streak=save.last===DAY-1?save.streak+1:1;save.last=DAY}store();
+  $("epill").textContent="Jacht #"+DAY+" · "+bots.length+" jagers";
+  $("etitle").textContent=sec>=150?"Legendarisch ontsnapt":sec>=90?"Knap gevlucht":sec>=45?"Gepakt!":"Dat ging snel…";
+  $("big").textContent=fmtT(sec);
+  $("eline").textContent=(sec>prev&&prev?"Nieuw record vandaag. ":"")+`Gepakt ${op(streetOf(R.node))}. ${R.stats.eat}× gegeten, ${R.stats.sleep}× geslapen, ${R.stats.bus}× de bus, ${R.stats.pin}× gepind.`;
+  $("end").hidden=false}
+function shareText(){const sec=Math.floor(R.t);return`ZEIST RUSH #${DAY} 🏃\n${fmtT(sec)} ontsnapt aan ${bots.length} jagers\n🍔×${R.stats.eat} 😴×${R.stats.sleep} 🚌×${R.stats.bus} 💳×${R.stats.pin}\nBlijf jij langer uit handen?`}
+async function share(text,url,btn){
+  const lab=btn.firstElementChild,old=lab.textContent;
+  try{if(navigator.share){await navigator.share({text,url});return}
+    await navigator.clipboard.writeText(text+"\n"+url);lab.textContent="✅ Gekopieerd, plak 'm in de groepsapp"}
+  catch(e){if(e&&e.name==="AbortError")return;lab.textContent=url.replace(/^https?:\/\//,"")}
+  setTimeout(()=>lab.textContent=old,3500)}
+const baseUrl=()=>{const u=new URL(location.href);u.search="";u.hash="";return u};
+$("share").onclick=()=>share(shareText(),baseUrl().toString(),$("share"));
+$("invite").onclick=()=>{const u=baseUrl();u.searchParams.set("room",net.code);share("Doe mee met Zeist Rush 🏃🚓 Kamer "+net.code,u.toString(),$("invite"))};
 
 /* ================= Menu ================= */
 function home(){
-  mode="home";$("end").hidden=true;$("gps").hidden=true;$("hud").hidden=true;$("home").hidden=false;T.hidden=true;
-  $("daypill").textContent="Rush #"+DAY;
-  $("hbest").textContent=save.best[DAY]?fmt(save.best[DAY]):"–";
-  $("hstreak").textContent=save.last>=DAY-1?save.streak:0;
-  $("hclaims").textContent=claimCount()+"/"+PLACES.length;
-  $("fromhome").setAttribute("aria-pressed",!!save.fromHome);
-  if(map){setHandlers(false);droneMk.remove();ghostMk.remove();targetMk.remove();meMk.remove();pins.forEach(p=>p.remove());pins=[];
-    setData("orbs",[]);setData("beam",[]);setData("trail",[]);
-    map.flyTo({center:[PLACES[0].lon,PLACES[0].lat],zoom:16.1,pitch:66,bearing:orbit,padding:{top:0,bottom:0,left:0,right:0},duration:1800,essential:true})}
-  stopGps();
-}
-$("fromhome").onclick=()=>{save.fromHome=!save.fromHome;store();$("fromhome").setAttribute("aria-pressed",save.fromHome)};
-function play(){
-  tone(660,.05);
-  if(!save.fromHome||!navigator.geolocation)return startRun();
-  $("play").querySelector("small").textContent="GPS zoeken…";
-  navigator.geolocation.getCurrentPosition(p=>{
-    const m=toM(p.coords.latitude,p.coords.longitude);
-    startRun(Math.hypot(m.x,m.y)<9000?m:null);reset();
-  },()=>{startRun();reset()},{enableHighAccuracy:true,timeout:6000,maximumAge:60000});
-  const reset=()=>$("play").querySelector("small").textContent="De route van vandaag, voor heel Zeist dezelfde";
-}
-$("play").onclick=play;$("again").onclick=()=>startRun(R&&R.from);$("tohome").onclick=home;
-
-/* ================= Straatmodus (GPS) ================= */
-let watch=null,me=null,follow=true,nearest=null;
-function stopGps(){if(watch!=null){navigator.geolocation.clearWatch(watch);watch=null}}
-function gpsStat(){$("gpsstat").innerHTML=`<b>${claimCount()}/${PLACES.length}</b> geclaimd · ${rank()}`}
-function drawPins(){
-  pins.forEach(p=>p.remove());
-  pins=PLACES.map(p=>{const e=el("pin"+(save.claims[p.id]?" done":""),`<span><i>${p.em}</i></span>`);e.title=p.name;
-    e.onclick=()=>{follow=false;map.flyTo({center:[p.lon,p.lat],zoom:16.5,pitch:62,duration:900});showNear(p)};
-    return new maplibregl.Marker({element:e,anchor:"bottom"}).setLngLat([p.lon,p.lat]).addTo(map)});
-  const L=$("list");L.textContent="";
-  [...PLACES].sort((a,b)=>me?dist(me,a)-dist(me,b):0).forEach(p=>{const b=document.createElement("button");
-    b.textContent=(save.claims[p.id]?"✓ ":"")+p.em+" "+p.name+(me?" · "+fmtD(dist(me,p)):"");if(save.claims[p.id])b.className="done";
-    b.onclick=()=>{follow=false;map.flyTo({center:[p.lon,p.lat],zoom:16.5,pitch:62,duration:900});showNear(p)};L.append(b)});
-}
-function showNear(p){
-  nearest=p;const d=me?dist(me,p):null,done=save.claims[p.id],N=$("near");
-  N.querySelector(".em").textContent=p.em;N.querySelector("b").textContent=p.name;
-  N.querySelector("small").textContent=done?"Geclaimd. Deze drop telt ×2 in Bankmodus.":d==null?p.line:d<=60?"Je bent er. Claim 'm!":"Nog "+fmtD(d)+" · "+p.line;
-  const c=$("claim");c.disabled=done||d==null||d>60;c.firstElementChild.textContent=done?"✓ VAN JOU":"CLAIM DEZE PLEK";
-}
-function street(){
-  mode="gps";$("home").hidden=true;$("gps").hidden=false;follow=true;me=null;
-  setHandlers(true);gpsStat();drawPins();showNear(PLACES[0]);
-  $("near").querySelector("b").textContent="GPS zoeken…";$("near").querySelector("small").textContent="Sta even stil, buiten werkt het best.";
-  map.flyTo({center:[LON0,LAT0],zoom:13.2,pitch:50,bearing:0,duration:1500});
-  if(!navigator.geolocation){$("gpsmsg").textContent="Dit apparaat heeft geen GPS. Je kunt de kaart wel bekijken.";return}
-  let listT=0;
-  watch=navigator.geolocation.watchPosition(pos=>{
-    const first=!me;me=toM(pos.coords.latitude,pos.coords.longitude);
-    const ll=[pos.coords.longitude,pos.coords.latitude];meMk.setLngLat(ll).addTo(map);
-    const far=Math.hypot(me.x,me.y);
-    if(far>12000){$("gpsmsg").textContent=`Je bent ${fmtD(far)} van Zeist. Claimen kan alleen ter plekke, de kaart bekijken kan altijd.`;if(first)showNear(PLACES[0]);return}
-    $("gpsmsg").textContent=pos.coords.accuracy>80?"GPS is nog vaag (±"+Math.round(pos.coords.accuracy)+" m). Loop even in de open lucht.":"Kijk op de weg, niet op je scherm. Claimen kan binnen 60 meter van de plek.";
-    if(follow)map.easeTo({center:ll,zoom:first?16.4:map.getZoom(),pitch:62,bearing:pos.coords.heading!=null&&pos.coords.speed>1?pos.coords.heading:map.getBearing(),duration:first?1600:800});
-    const n=[...PLACES].sort((a,b)=>dist(me,a)-dist(me,b)),open=n.find(p=>!save.claims[p.id])||n[0];
-    if(follow||first)showNear(dist(me,n[0])<=60?n[0]:open);else showNear(nearest);
-    if(performance.now()-listT>8000){listT=performance.now();drawPins()}
-  },err=>{$("gpsmsg").textContent=err.code===1?"Locatie staat uit voor deze site. Zet 'm aan in je browser en probeer opnieuw.":"Geen GPS-signaal. Probeer het buiten."},
-  {enableHighAccuracy:true,maximumAge:2000,timeout:20000});
-}
-$("street").onclick=street;$("gpsback").onclick=home;
-$("recenter").onclick=()=>{follow=true;if(me)map.easeTo({center:toLL(me),zoom:16.4,pitch:62,duration:700})};
-$("claim").onclick=()=>{
-  const p=nearest;if(!p||!me||dist(me,p)>60||save.claims[p.id])return;
-  save.claims[p.id]=Date.now();store();gpsStat();drawPins();showNear(p);
-  flash("#ffd84d",.6);buzz([40,50,40,50,120]);[659,784,988,1319].forEach((f,i)=>setTimeout(()=>tone(f,.2,"square",.07),i*90));
-  toast(p.em,p.name+" is van jou","Deze drop telt nu ×2 in Bankmodus.","×2");
-};
+  mode="home";for(const s of ["end","join","lobby"])$(s).hidden=true;$("hud").hidden=true;$("home").hidden=false;T.hidden=true;
+  $("daypill").textContent="Jacht #"+DAY;$("hbest").textContent=save.best[DAY]?fmtT(save.best[DAY]):"–";$("hstreak").textContent=save.last>=DAY-1?save.streak:0;
+  $("tgps").setAttribute("aria-pressed",!!save.gps);$("taerial").setAttribute("aria-pressed",!!save.aerial);
+  const slot=POIS.find(p=>p.name==="Slot Zeist")||POLICE;
+  if(map){if(fxOn){FX.clearRiders();FX.setBeams([]);FX.focus(slot.x,slot.y)}
+    map.flyTo({center:toLL(slot),zoom:16.2,pitch:64,bearing:orbit,padding:{top:0,bottom:0,left:0,right:0},duration:1600,essential:true})}}
+$("tgps").onclick=()=>{save.gps=!save.gps;store();$("tgps").setAttribute("aria-pressed",save.gps)};
+$("taerial").onclick=()=>{save.aerial=!save.aerial;store();$("taerial").setAttribute("aria-pressed",save.aerial);setAerial(save.aerial)};
+function solo(){
+  tone(660,.05);const go=start=>newRun({role:"f",seed:DAY*7919+3,start});
+  if(!save.gps||!navigator.geolocation)return go();
+  const lab=$("solo").querySelector("small"),old=lab.textContent;lab.textContent="GPS zoeken…";
+  navigator.geolocation.getCurrentPosition(p=>{lab.textContent=old;const nn=nearestNode(toM(p.coords.latitude,p.coords.longitude));go(nn.d<400?nn.n:undefined);if(nn.d>=400)toast("📍","Je bent niet in Zeist","We starten op een willekeurige plek.")},
+    ()=>{lab.textContent=old;go()},{enableHighAccuracy:true,timeout:6000,maximumAge:60000})}
+$("solo").onclick=solo;$("again").onclick=()=>newRun({role:"f",seed:DAY*7919+3,start:R&&R.from});$("tohome").onclick=home;
+function openJoin(){$("home").hidden=true;$("join").hidden=false;$("name").value=save.name||"";$("jmsg").textContent=""}
+$("multi").onclick=openJoin;$("jback").onclick=home;
+$("mk").onclick=()=>{const A="BCDFGHJKLMNPRSTVWXZ";let c="";for(let i=0;i<4;i++)c+=A[Math.floor(Math.random()*A.length)];connect(c)};
+$("jn").onclick=()=>{const c=$("jcode").value.trim().toUpperCase();if(!/^[A-Z]{4}$/.test(c)){$("jmsg").textContent="Een code is vier letters.";return}connect(c)};
+$("go").onclick=()=>netSend({t:"go"});
+$("leave").onclick=()=>{leaveRoom();$("ltitle").textContent="Wachten op spelers";$("lmsg").textContent="Deel de code. Bij de start kiest het spel wie de vluchter is.";home()};
 
 /* ================= Loop ================= */
 function frame(now){
-  const dt=Math.min(.05,(now-last)/1000||0);last=now;
+  const dt=Math.min(.1,(now-last)/1000||0);last=now;
   if(mode==="run")step(dt);
-  else if((mode==="home"||mode==="end")&&map&&!map.isMoving()){orbit=(orbit+dt*5)%360;map.setBearing(orbit)}
-  requestAnimationFrame(frame);
-}
+  else if(map&&mode!=="count"&&!map.isMoving()){orbit=(orbit+dt*4)%360;map.setBearing(orbit)}
+  requestAnimationFrame(frame)}
 document.addEventListener("visibilitychange",()=>{last=performance.now()});
 home();boot();
 </script>

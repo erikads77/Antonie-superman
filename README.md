@@ -90,14 +90,39 @@ Is alles gedaan, dan vliegt SuperTony naar de Pleiaden, waar hij met zijn cavia 
 
 ## Zeist Rush
 
-In de map `zeist/` staat een tweede, losstaand spel: **Zeist Rush**. Open `zeist/index.html`, of via GitHub Pages `/zeist/`.
+In de map `zeist/` staat een tweede, losstaand spel: **Zeist Rush**, een achtervolging over het echte stratennet van
+Zeist. Open het via GitHub Pages op `/zeist/` (via https, anders werkt GPS niet). Lokaal: `python3 -m http.server` in
+`zeist/` en dan `http://localhost:8000`.
 
-- **Bankmodus**: je vliegt met een drone over een 3D-kaart van Zeist. Elke dag ligt er één route van acht drops op
-  bekende plekken, voor iedereen dezelfde. Sleep om te sturen, houd BOOST vast, pak de gele orbs voor een combo en
-  blijf de Slotgeest voor. De tijd loopt af; elke drop geeft tijd erbij.
-- **Straatmodus**: loop of fiets met GPS naar een plek en claim hem binnen 60 meter. Een geclaimde plek telt daarna
-  dubbel in Bankmodus.
-- **Delen**: na een run deel je een link met je score. Wie hem opent, ziet wie hem uitdaagt.
+- **Rollen**: één speler is de vluchter, de rest jaagt. Solo vlucht je voor jagers die het spel bestuurt; met vrienden
+  speel je live in een kamer met een code van vier letters (2 tot 8 spelers, om de beurt vluchter, ronde van 3 minuten).
+- **Rijden**: je rijdt vanzelf over de weg. Tik ◀ ▲ ▶ vóór een kruising, ↩ om te keren.
+- **Eten en slapen**: honger en slaapgebrek maken je traag. Eten doe je bij echte restaurants en snackbars, slapen in
+  echte hotels. Een nacht kost €20 vooraf en duurt 15 tellen: wie pint, ligt dus een kwartminuut op een adres dat de
+  jagers kennen. Je kunt eerder uit bed springen, maar je geld ben je kwijt. Een energiedrank uit de supermarkt maakt je tien seconden sneller, tanken vult de turbo, een
+  fietsenwinkel maakt je scooter sneller.
+- **Contant of pinnen**: de vluchter start met €15 contant. Contant betalen verraadt niet waar je was. Is het geld op, dan pin
+  je, en dan zien de jagers bij welke zaak. Op straat liggen briefjes van €5; een geldtas levert €30 op maar laat een
+  alarm afgaan.
+- **Kennis van Zeist loont**: jagers krijgen meteen de naam van de zaak, het punt op de kaart pas zeven tellen later.
+- **Bus**: stap in bij een echte halte en rijd snel langs de echte lijn; onderweg kun je bij elke halte uitstappen.
+- **Politiebureau en gemeentehuis**: jagers starten bij het politiebureau en kunnen er een opsporing aanvragen. Komt de
+  vluchter er langs, dan is hij gezien. In het gemeentehuis haalt de vluchter een nieuwe identiteit: twee pings missen.
+- **Signalement**: bij elke stop onthoudt een getuige één kenmerk van de vluchter (jas, helm, scooter of rugzak), ook
+  als hij contant betaalt. Een nieuwe identiteit wist het signalement en geeft de vluchter een ander uiterlijk.
+- **Aanhouden**: door Zeist rijden burgers op scooters, bij alle spelers op dezelfde plek. De vluchter ziet er voor
+  jagers net zo uit, dus een jager moet zelf op ARRESTEER drukken. Houdt hij een burger aan, dan staat hij zes tellen
+  stil en hoort iedereen het. Solo vergissen de jagers van het spel zich ook, vaker naarmate ze minder van je weten.
+- **Sirene**: jagers rijden sneller met de sirene aan, maar de tank is beperkt en de vluchter hoort een sirene al op
+  ruim 500 meter. Een stille jager valt pas op 260 meter op.
+- **Meer jagers, meer geld**: per extra jager start de vluchter met €5 meer contant.
+- **Luchtfoto**: de schakelaar wisselt tussen luchtfoto met echte dakvormen (centrum en bekende plekken) en een
+  neonkaart met blokken.
 
-De kaart komt van OpenStreetMap via OpenFreeMap en wordt getekend met MapLibre GL. Er is geen server en geen account;
-scores en geclaimde plekken staan alleen in de eigen browser. GPS werkt alleen via https.
+Bestanden: `index.html` (spel), `fx.js` (3D-effecten en gebouwen), `data.js` (stratennet, zaken, buslijnen),
+`bag.bin` (dakvormen), `tools/` (scripts die `data.js` en `bag.bin` maken). De server voor het samenspelen staat in
+`server/zeist-duel-worker.js`; zie `server/README.md`.
+
+Bronnen: kaart en gegevens © OpenStreetMap-bijdragers (via OpenFreeMap en Overpass), getekend met MapLibre GL en
+three.js. Luchtfoto © Beeldmateriaal.nl via PDOK (CC BY 4.0). Dakvormen © 3D BAG, TU Delft (CC BY 4.0).
+Er is geen account; records en instellingen staan alleen in de eigen browser.
