@@ -104,14 +104,14 @@ Zeist. Open het via GitHub Pages op `/zeist/` (via https, anders werkt GPS niet)
   echte hotels. Een nacht kost €20 vooraf en duurt 15 tellen: wie pint, ligt dus een kwartminuut op een adres dat de
   jagers kennen. Je kunt eerder uit bed springen, maar je geld ben je kwijt. Een energiedrank uit de supermarkt maakt je tien seconden sneller, tanken vult de turbo, een
   fietsenwinkel maakt je scooter sneller.
-- **Contant of pinnen**: de vluchter start met €15 contant. Contant betalen verraadt niet waar je was. Is het geld op, dan pin
+- **Contant of pinnen**: de vluchter start met €15 contant. Contant betalen verraadt niet waar je was. Heb je genoeg contant, dan kies je per keer: de grote knop betaalt contant, de smalle rode knop ernaast pint (handig om cash te sparen voor het hotel). Is het geld op, dan pin
   je, en dan zien de jagers bij welke zaak. Op straat liggen briefjes van €5; een geldtas levert €30 op maar laat een
   alarm afgaan.
 - **Kennis van Zeist loont**: jagers krijgen meteen de naam van de zaak, het punt op de kaart pas zeven tellen later.
 - **Bus**: stap in bij een echte halte en rijd snel langs de echte lijn; onderweg kun je bij elke halte uitstappen.
 - **Politiebureau en gemeentehuis**: jagers starten bij het politiebureau en kunnen er een opsporing aanvragen. Komt de
   vluchter er langs, dan is hij gezien. In het gemeentehuis haalt de vluchter een nieuwe identiteit: twee pings missen.
-- **Signalement**: bij elke stop onthoudt een getuige één kenmerk van de vluchter (jas, helm, scooter of rugzak), ook
+- **Signalement**: de jagers starten met één kenmerk. Bij elke stop onthoudt een getuige één kenmerk van de vluchter (jas, helm, scooter of rugzak), ook
   als hij contant betaalt. Een nieuwe identiteit wist het signalement en geeft de vluchter een ander uiterlijk.
 - **Aanhouden**: door Zeist rijden burgers op scooters, bij alle spelers op dezelfde plek. De vluchter ziet er voor
   jagers net zo uit, dus een jager moet zelf op ARRESTEER drukken. Houdt hij een burger aan, dan staat hij zes tellen
