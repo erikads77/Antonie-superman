@@ -87,3 +87,17 @@ Er zitten zes geheimen in het spel verstopt. De geheimen die je op een toetsenbo
 Op een telefoon opent het toetsenbordknopje in de balk bovenin een invoerveld om een geheim woord te typen; het spel staat dan even stil.
 
 Is alles gedaan, dan vliegt SuperTony naar de Pleiaden, waar hij met zijn cavia toekijkt op de vrede op aarde.
+
+## Zeist Rush
+
+In de map `zeist/` staat een tweede, losstaand spel: **Zeist Rush**. Open `zeist/index.html`, of via GitHub Pages `/zeist/`.
+
+- **Bankmodus**: je vliegt met een drone over een 3D-kaart van Zeist. Elke dag ligt er één route van acht drops op
+  bekende plekken, voor iedereen dezelfde. Sleep om te sturen, houd BOOST vast, pak de gele orbs voor een combo en
+  blijf de Slotgeest voor. De tijd loopt af; elke drop geeft tijd erbij.
+- **Straatmodus**: loop of fiets met GPS naar een plek en claim hem binnen 60 meter. Een geclaimde plek telt daarna
+  dubbel in Bankmodus.
+- **Delen**: na een run deel je een link met je score. Wie hem opent, ziet wie hem uitdaagt.
+
+De kaart komt van OpenStreetMap via OpenFreeMap en wordt getekend met MapLibre GL. Er is geen server en geen account;
+scores en geclaimde plekken staan alleen in de eigen browser. GPS werkt alleen via https.
