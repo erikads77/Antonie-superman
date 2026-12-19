@@ -30,9 +30,10 @@ function emojiMat(em) {
   texCache.set(em, m); return m;
 }
 
-/* ---------- scooter ---------- */
-function makeRider(color) {
-  const g = new THREE.Group(), c = new THREE.Color(color), white = basic(0xffffff), col = basic(c);
+/* ---------- scooter met bestuurder ---------- */
+// look = [jas, helm, scooter, rugzak] als kleuren; zonder look krijgt alles de kleur van de speler.
+function makeRider(color, look) {
+  const g = new THREE.Group(), c = new THREE.Color(color), white = basic(0xffffff), col = basic(look ? look[2] : c);
   const halo = add(g, new THREE.CircleGeometry(9, 28), glow(c, .32), 0, 0, .3);          // gloed op de weg
   const lamp = add(g, new THREE.SphereGeometry(1.1, 10, 8), basic(0x2a6bff), 0, 3.3, 7.2); lamp.visible = false; // zwaailicht
   add(g, new THREE.BoxGeometry(2.6, 7.4, 1.5), col, 0, 0, 2.2);                           // treeplank
@@ -41,7 +42,9 @@ function makeRider(color) {
   add(g, new THREE.BoxGeometry(4.4, .7, .7), white, 0, 3.3, 6.1);                         // stuur
   const wheel = new THREE.TorusGeometry(1.35, .5, 8, 18);
   for (const y of [3.6, -3.6]) { const w = add(g, wheel, white, 0, y, 1.35); w.rotation.y = Math.PI / 2; }
-  const box = add(g, new THREE.BoxGeometry(3.6, 3.4, 3.4), basic(0xff4fa3), 0, -3.3, 5.9); // koffer (optioneel)
+  add(g, new THREE.BoxGeometry(2.6, 1.9, 3.6), basic(look ? look[0] : c), 0, -.7, 5.6);    // bestuurder: jas
+  add(g, new THREE.SphereGeometry(1.35, 12, 10), basic(look ? look[1] : 0xffffff), 0, -.5, 8.5); // helm
+  const box = add(g, new THREE.BoxGeometry(2.8, 1.7, 2.8), basic(look ? look[3] : 0xff4fa3), 0, -2.5, 5.9); // rugzak
   const edges = new THREE.LineSegments(new THREE.EdgesGeometry(box.geometry), new THREE.LineBasicMaterial({ color: 0xffffff }));
   edges.frustumCulled = false; box.add(edges);
   const beam = new THREE.Shape(); beam.moveTo(-1, 4); beam.lineTo(-9, 38); beam.lineTo(9, 38); beam.lineTo(1, 4);
@@ -60,8 +63,9 @@ function makeRider(color) {
 }
 FX.rider = (id, s) => {
   if (!FX.ok) return;
-  let r = riders.get(id);
-  if (!r) { r = makeRider(s.color || "#3df2ff"); riders.set(id, r); }
+  let r = riders.get(id); const sig = (s.color || "#3df2ff") + (s.look ? s.look.join("") : "");
+  if (r && r.sig !== sig) { FX.dropRider(id); r = null; }                // ander uiterlijk (bus, nieuwe identiteit): opnieuw opbouwen
+  if (!r) { r = makeRider(s.color || "#3df2ff", s.look); r.sig = sig; riders.set(id, r); }
   r.x = s.x; r.y = s.y; r.h = s.h; r.boost = !!s.boost; r.carry = !!s.carry; r.siren = !!s.siren;
 };
 FX.dropRider = id => { const r = riders.get(id); if (r) { world.remove(r.g); world.remove(r.trail); riders.delete(id); } };
