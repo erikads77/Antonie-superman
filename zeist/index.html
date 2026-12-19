@@ -82,6 +82,11 @@ ul.how{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap
 .stat b{font-family:var(--display);font-size:1.3rem;font-variant-numeric:tabular-nums}
 #role.f small{color:var(--pink)} #role.h small{color:var(--cyan)}
 #cash{display:block;font-family:var(--display);font-size:.8rem;color:var(--gold);margin-top:2px}
+#role{display:grid;grid-template-columns:auto auto;column-gap:10px;align-content:start}
+#role small,#role b,#cash{grid-column:1}
+#sketch{grid-column:2;grid-row:1/span 3;align-self:center;display:block;width:84px;height:63px;background:rgba(255,255,255,.06);border-radius:8px}
+#look{grid-column:1/span 2}
+#sketch text{font:800 13px var(--display),sans-serif;fill:#aab4d8;text-anchor:middle;dominant-baseline:central}
 #look{display:block;font-size:.66rem;line-height:1.25;color:#cfdcff;margin-top:2px;max-width:172px}
 #needs{display:flex;flex-direction:column;gap:5px;min-width:128px}
 .need{display:flex;align-items:center;gap:6px;font-size:.9rem}
@@ -90,12 +95,12 @@ ul.how{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap
 .need.low u i{background:var(--danger)} .need.low{animation:blink .5s infinite alternate}
 #nb i{background:linear-gradient(90deg,var(--pink),var(--gold))}
 @keyframes blink{to{opacity:.45}}
-#feed{position:absolute;left:10px;right:10px;top:calc(var(--st) + 96px);display:flex;flex-direction:column;align-items:center;gap:5px}
+#feed{position:absolute;left:10px;right:10px;top:calc(var(--st) + 112px);display:flex;flex-direction:column;align-items:center;gap:5px}
 #feed div{background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:6px 12px;font-size:.82rem;backdrop-filter:blur(8px);max-width:100%;animation:drop .3s}
 #feed div.red{border-color:var(--danger);color:#ffd0d8}
 #feed div.old{opacity:.5}
 @keyframes drop{from{transform:translateY(-10px);opacity:0}}
-#threat{position:absolute;left:50%;top:calc(var(--st) + 178px);transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:var(--glass);border:1px solid var(--line);
+#threat{position:absolute;left:50%;top:calc(var(--st) + 194px);transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:var(--glass);border:1px solid var(--line);
   border-radius:99px;padding:5px 14px 5px 6px;font-size:.8rem;backdrop-filter:blur(8px);white-space:nowrap}
 #threat span{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.1);transition:transform .1s linear}
 #threat.red{border-color:var(--danger);color:#ffd0d8}
@@ -156,7 +161,7 @@ ul.how{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap
 
 <div id="hud" hidden>
   <div class="top">
-    <div class="stat" id="role"><small>Vluchter</small><b id="clock">0:00</b><span id="cash"></span><span id="look"></span></div>
+    <div class="stat" id="role"><small>Vluchter</small><b id="clock">0:00</b><span id="cash"></span><svg id="sketch" viewBox="0 0 120 90" aria-hidden="true"></svg><span id="look"></span></div>
     <div class="stat" id="needs">
       <div class="need" id="nh">🍔<u><i></i></u></div>
       <div class="need" id="ns">😴<u><i></i></u></div>
@@ -401,17 +406,17 @@ addEventListener("fxready",startFx);
 const keys={};let boostHeld=false;
 const KEYMAP={arrowleft:"L",a:"L",arrowright:"R",d:"R",arrowup:"S",w:"S"};
 addEventListener("keydown",e=>{const k=e.key.toLowerCase();keys[k]=1;if(mode!=="run"||e.target.tagName==="INPUT")return;
-  if(KEYMAP[k]){R.want=KEYMAP[k];e.preventDefault()}else if(k==="arrowdown"||k==="s"){uturn();e.preventDefault()}else if(k===" "){e.preventDefault()}else if(k==="e"||k==="enter"){const b=$("acts").firstElementChild;b&&b.dispatchEvent(new Event("pointerdown"))}});
+  if(KEYMAP[k]){manual();R.want=KEYMAP[k];e.preventDefault()}else if(k==="arrowdown"||k==="s"){uturn();e.preventDefault()}else if(k===" "){e.preventDefault()}else if(k==="e"||k==="enter"){const b=$("acts").firstElementChild;b&&b.dispatchEvent(new Event("pointerdown"))}});
 addEventListener("keyup",e=>{keys[e.key.toLowerCase()]=0});
-for(const[id,d]of[["bL","L"],["bS","S"],["bR","R"]])$(id).addEventListener("pointerdown",e=>{e.preventDefault();if(R){R.want=d;tone(700,.04,"triangle",.05)}});
-$("bU").addEventListener("pointerdown",e=>{e.preventDefault();uturn()});
+for(const[id,d]of[["bL","L"],["bS","S"],["bR","R"]])$(id).addEventListener("pointerdown",e=>{e.preventDefault();if(R){manual();R.want=d;tone(700,.04,"triangle",.05)}});
+$("bU").addEventListener("pointerdown",e=>{e.preventDefault();manual();uturn()});
 const B=$("boost");
 B.addEventListener("pointerdown",e=>{boostHeld=true;B.setPointerCapture(e.pointerId);e.preventDefault()});
 B.addEventListener("pointerup",()=>boostHeld=false);B.addEventListener("pointercancel",()=>boostHeld=false);
 // vegen of tikken op de kaart werkt ook
 const T=$("touch");let sw=null;
 T.addEventListener("pointerdown",e=>{sw={x:e.clientX,y:e.clientY}});
-T.addEventListener("pointerup",e=>{if(!sw||!R)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;sw=null;
+T.addEventListener("pointerup",e=>{if(!sw||!R)return;manual();const dx=e.clientX-sw.x,dy=e.clientY-sw.y;sw=null;
   if(Math.abs(dx)<28&&Math.abs(dy)<28){R.want=e.clientX<innerWidth*.38?"L":e.clientX>innerWidth*.62?"R":"S";return}
   if(Math.abs(dx)>Math.abs(dy))R.want=dx<0?"L":"R";else if(dy>0)uturn();else R.want="S"});
 
@@ -453,6 +458,7 @@ function junction(){
   for(;;){const n=endNode(e,dir),op=options(n,e,dir);
     if(op.length!==1||g++>40){J={n,e,dir,d,op};break}
     e=op[0].o.e;dir=op[0].o.dir;d+=EDG[e].len}
+  J.e0=R.e;J.dir0=R.dir;
   J.has={L:J.op.some(q=>q.d<-28),S:J.op.some(q=>Math.abs(q.d)<=28),R:J.op.some(q=>q.d>28)};
   J.hint=null;J.back=false;
   const G=R.goalF;
@@ -573,7 +579,7 @@ const SELF={ping:"Je bent gezien ",scan:"Opsporing! Gezien ",bag:"Alarm! Ze wete
 const op=n=>n==="een zijstraat"?"in een zijstraat":/^(de|het|den|'t) /i.test(n)?"op "+n:"op de "+n;
 function feed(text,red){const f=$("feed"),d=el(red?"red":"");d.textContent=text;f.prepend(d);while(f.children.length>2)f.lastChild.remove();if(f.children[1])f.children[1].classList.add("old");setTimeout(()=>d.classList.add("old"),6000)}
 // De vluchter laat een spoor achter. Jagers krijgen meteen de naam van de plek; het punt op de kaart volgt pas
-// zeven tellen later. Wie Zeist kent, is er dus eerder.
+// vier tellen later. Wie Zeist kent, is er dus eerder.
 function emitClue(k,name){
   R.reveal=2.5;
   if(R.multi)netSend({t:"ev",k,n:name,x:Math.round(R.x),y:Math.round(R.y)});
@@ -584,10 +590,10 @@ function gotClue(m){
   if(m.k==="look"){const i=m.x|0,c=m.y|0;if(!LOOK[i]||!KLEUR[c])return;R.known[i]=c;showLook();feed("👀 Getuige: de vluchter heeft een "+KLEUR[c][0]+" "+LOOK[i][1]);tone(740,.1,"triangle",.05);return}
   feed((CLUE[m.k]||CLUE.ping)(m.n),false);chord([880,660],90);buzz(40);
   if(m.k==="id"){R.known=[null,null,null,null];showLook();return}
-  clues.push({x:m.x,y:m.y,k:m.k,t:R.t,at:R.t+(m.k==="ping"||m.k==="scan"?0:7),shown:false})}
+  clues.push({x:m.x,y:m.y,k:m.k,n:m.n,t:R.t,at:R.t+(m.k==="ping"||m.k==="scan"?0:4),shown:false})}
 function showClues(){
   for(const c of clues)if(!c.shown&&R.t>=c.at){c.shown=true;
-    R.goalNode=nearestNode(c).n;R.goalF=fieldTo(R.goalNode);
+    R.goalNode=nearestNode(c).n;R.goalF=fieldTo(R.goalNode);R.goalClue=c;R.navOff=false;
     clueMk.setLngLat(toLL(c)).addTo(map);if(fxOn)FX.setBeams([{x:c.x,y:c.y,color:"#ff3355",em:"👁️",big:true}]);junction()}}
 
 /* ---------- signalement: elke stop verraadt één kenmerk ---------- */
@@ -596,8 +602,19 @@ function leak(first){
   const i=open[Math.floor(Math.random()*open.length)],c=R.look[i];R.known[i]=c;showLook();
   if(R.multi)netSend({t:"ev",k:"look",n:KLEUR[c][0]+" "+LOOK[i][1],x:i,y:c});
   feed(first?"📋 De jagers weten al één ding: je "+KLEUR[c][0]+" "+LOOK[i][1]:"👀 Een getuige onthoudt je "+KLEUR[c][0]+" "+LOOK[i][1],true)}
+// Compositietekening: scooter met bestuurder van opzij. Bekende delen krijgen hun kleur, de rest is een vraagteken.
+function sketch(k){
+  const P=(i,shape,tx,ty)=>{const v=k[i];return v!=null?shape.replace("/>",` fill="${KLEUR[v][1]}" stroke="#080a14" stroke-width="2.5" stroke-linejoin="round"/>`)
+    :shape.replace("/>",' fill="#232a44" stroke="#8a93b5" stroke-width="1.5" stroke-dasharray="4 3" stroke-linejoin="round"/>')+`<text x="${tx}" y="${ty}">?</text>`};
+  return '<circle cx="28" cy="77" r="10" fill="#0b0d18" stroke="#3a4266" stroke-width="2"/><circle cx="96" cy="77" r="10" fill="#0b0d18" stroke="#3a4266" stroke-width="2"/>'
+    +P(2,'<path d="M16 52h34v10h34l8-34h9l-5 44H20q-6-8-4-20z"/>',34,62)                    // scooter
+    +P(3,'<rect x="22" y="22" width="17" height="24" rx="4"/>',30.5,34)                      // rugzak
+    +'<path d="M52 50l22 14" stroke="#29324f" stroke-width="9" stroke-linecap="round"/>'     // been
+    +P(0,'<path d="M40 50l5-28h19l-2 9 30 8-2 8-30-6-1 9z"/>',52,37)                         // jas
+    +P(1,'<circle cx="57" cy="13" r="11"/>',57,13)                                           // helm
+    +(k[1]!=null?'<rect x="60" y="9" width="9" height="6" rx="2" fill="#0b0d18"/>':"")}
 function showLook(){
-  const k=R.known,n=knownN();
+  const k=R.known,n=knownN();$("sketch").innerHTML=sketch(k);
   $("look").textContent=R.role==="f"?"👤 signalement: "+n+"/4 bekend":"👤 "+(n?k.map((v,i)=>v!=null?LOOK[i][0]+" "+KLEUR[v][2]:null).filter(Boolean).join(" · "):"signalement onbekend")}
 
 /* ---------- betalen: contant verraadt niet waar je was, pinnen wel ---------- */
@@ -621,6 +638,17 @@ const ACT={
   bus:p=>!(R.cd.bus>R.t)&&{label:"🚌 Bus · "+p.name,k:"bus",bus:1,go:()=>openBus(p)},
   cash:c=>c.bag&&!c.gone&&{label:"💰 Geldtas pakken · €30",sub:"🚨 Er gaat een alarm af",pin:1,go:()=>{c.gone=R.t+90;R.cash+=30;drawCash();emitClue("bag",streetOf(c.node));leak();burst("#ffd84d");chord([784,988,1319])}}
 };
+// Automatisch naar de laatste aanwijzing rijden: het spel kiest de afslagen. Zelf sturen zet het weer uit.
+const navName=c=>CLUE[c.k]&&c.k!=="bag"&&c.n?c.n:"de laatste plek";
+function manual(){if(R&&R.auto){R.auto=false;feed("🧭 Automatisch sturen uit");actKey=""}}
+function autoDrive(){
+  if(!R.auto)return;
+  if(!R.goalF||R.goalNode==null||R.busy||R.bus){return}
+  if(dist({x:nx(R.goalNode),y:ny(R.goalNode)},R)<50){R.auto=false;R.navOff=true;actKey="";toast("🧭","Aangekomen",navName(R.goalClue)+". Kijk rond: een gele pijl past bij het signalement.");return}
+  // keren alleen als dat nu echt korter is: zelf uitrekenen, want J loopt na een kruispunt één tel achter
+  const G=R.goalF,E=EDG[R.e],back=R.s+G[startNode(R.e,R.dir)],fwd=E.len-R.s+G[endNode(R.e,R.dir)];
+  if(back+60<fwd&&R.hold<=0){R.dir=-R.dir;R.s=E.len-R.s;R.v*=.3;R.want=null;junction();return}
+  if(J.e0===R.e&&J.dir0===R.dir&&J.hint&&R.want!==J.hint)R.want=J.hint}
 const PRIO={bus:3,f:5,h:6,s:4,g:2,b:1,p:7,t:7,cash:4};
 let actKey="";
 function updateActs(){
@@ -630,6 +658,7 @@ function updateActs(){
   if(R.busy||R.hold>0){if(actKey){actKey="";box.textContent=""}return}
   const list=[];
   for(const p of PLACES.concat(cash)){if(Math.min(Math.hypot(p.x-R.x,p.y-R.y),Math.hypot(nx(p.node)-R.x,ny(p.node)-R.y))>66)continue;const a=ACT[p.t]&&ACT[p.t](p);if(a)list.push({a,pr:PRIO[p.t]+(p.t==="f"?(1-R.hunger)*4:p.t==="h"?(1-R.sleep)*5:0)})}
+  if(R.role==="h"&&R.goalClue&&!R.auto&&!R.navOff&&dist({x:nx(R.goalNode),y:ny(R.goalNode)},R)>80)list.push({a:{label:"🧭 Rij naar "+navName(R.goalClue),key:"nav"+R.goalClue.t,sub:"automatisch sturen",bus:1,go:()=>{R.auto=true;feed("🧭 Automatisch op weg naar "+navName(R.goalClue));tone(880,.08,"triangle",.05);junction()}},pr:9});
   const sus=suspect();if(sus)list.push({a:{label:"🚔 ARRESTEER",key:sus.id,sub:lookTxt(sus.look),pin:1,go:()=>arrest(sus)},pr:20});
   list.sort((a,b)=>b.pr-a.pr);const top=list.filter((q,i)=>list.findIndex(z=>z.a.label===q.a.label)===i).slice(0,2),k=top.map(q=>q.a.label+(q.a.key||"")+(q.a.k?isPin(q.a.k):"")).join("|");
   if(k===actKey)return;actKey=k;box.textContent="";
@@ -811,7 +840,7 @@ function step(dt){
     if(!R.multi){stepBots(dt);if(mode!=="run")return;if(bots.length<5&&R.t>45*(bots.length-1))spawnBot()}
     // pas als het echt nodig is wijst het spel de weg naar eten of een bed
     const need=R.hunger<.3?FOOD_F:R.sleep<.3?HOTEL_F:null;if(need!==R.goalF){R.goalF=need;junction()}
-  }else showClues();
+  }else{showClues();autoDrive()}
 
   for(const[id,o]of others){
     const live=o.seen&&R.t-o.seen<1.6,isF=id===net.fug;
@@ -849,7 +878,7 @@ function hud(dt){
   if(R.role==="f"){const p=R.near;th.hidden=!p;if(p){th.className=R.nearD<250||R.hear?"red":"";arrow(p);th.lastElementChild.textContent=(R.hear?"🚨 Sirene op ":"Jager op ")+fmtD(R.nearD)}
     const danger=clamp(1-(R.dangerD-40)/200,0,1);$("vig").style.opacity=danger*.8;
     if(danger>.3&&(R.beepT=(R.beepT||0)-dt)<=0){R.beepT=.6-danger*.42;tone(220,.06,"sawtooth",.04)}}
-  else{const c=clues.filter(q=>q.shown).pop();th.hidden=!c;if(c){th.className="";arrow(c);th.lastElementChild.textContent="Laatst gezien "+Math.round(R.t-c.t)+" s geleden · "+fmtD(dist(c,R))}}
+  else{const c=clues.filter(q=>q.shown).pop();th.hidden=!c;if(c){th.className="";arrow(c);th.lastElementChild.textContent=(R.auto?"🧭 Auto · ":"Laatst gezien ")+Math.round(R.t-c.t)+" s geleden · "+fmtD(dist(c,R))}}
   if((hudT-=dt)<=0){hudT=.15;updateActs()}
 }
 function toast(em,title,sub){const t=$("toast");t.querySelector(".em").textContent=em;t.querySelector("b").textContent=title;t.querySelector("small").textContent=sub;t.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("show"),3200)}

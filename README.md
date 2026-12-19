@@ -107,7 +107,7 @@ Zeist. Open het via GitHub Pages op `/zeist/` (via https, anders werkt GPS niet)
 - **Contant of pinnen**: de vluchter start met €15 contant. Contant betalen verraadt niet waar je was. Heb je genoeg contant, dan kies je per keer: de grote knop betaalt contant, de smalle rode knop ernaast pint (handig om cash te sparen voor het hotel). Is het geld op, dan pin
   je, en dan zien de jagers bij welke zaak. Op straat liggen briefjes van €5; een geldtas levert €30 op maar laat een
   alarm afgaan.
-- **Kennis van Zeist loont**: jagers krijgen meteen de naam van de zaak, het punt op de kaart pas zeven tellen later.
+- **Kennis van Zeist loont**: jagers krijgen meteen de naam van de zaak, het punt op de kaart pas vier tellen later.
 - **Bus**: stap in bij een echte halte en rijd snel langs de echte lijn; onderweg kun je bij elke halte uitstappen.
 - **Politiebureau en gemeentehuis**: jagers starten bij het politiebureau en kunnen er een opsporing aanvragen. Komt de
   vluchter er langs, dan is hij gezien. In het gemeentehuis haalt de vluchter een nieuwe identiteit: twee pings missen.
@@ -118,6 +118,10 @@ Zeist. Open het via GitHub Pages op `/zeist/` (via https, anders werkt GPS niet)
   stil en hoort iedereen het. Solo vergissen de jagers van het spel zich ook, vaker naarmate ze minder van je weten.
 - **Hulp voor de jager**: jagers rijden 10% sneller dan de vluchter, zien scooters op 250 meter en krijgen elke 20 tellen
   een ping. Een gele pijl wijst de scooters aan die bij het bekende signalement passen.
+- **Automatisch navigeren**: staat er een aanwijzing op de kaart (een pinbetaling of een ping), dan kan de jager op
+  "Rij naar …" tikken; het spel kiest dan de afslagen tot hij er is. Zelf sturen zet het weer uit.
+- **Compositietekening**: linksboven staat een tekening van de vluchter. Bekende delen hebben hun kleur, de rest is
+  een vraagteken. De vluchter ziet dezelfde tekening: zo weet hij wat de jagers weten.
 - **Sirene**: jagers rijden sneller met de sirene aan, maar de tank is beperkt en de vluchter hoort een sirene al op
   ruim 400 meter. Een stille jager valt pas op 260 meter op.
 - **Meer jagers, meer geld**: per extra jager start de vluchter met €5 meer contant.
