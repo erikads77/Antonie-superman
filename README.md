@@ -114,8 +114,10 @@ Zeist. Open het via GitHub Pages op `/zeist/` (via https, anders werkt GPS niet)
 - **Signalement**: de jagers starten met één kenmerk. Bij elke stop onthoudt een getuige één kenmerk van de vluchter (jas, helm, scooter of rugzak), ook
   als hij contant betaalt. Een nieuwe identiteit wist het signalement en geeft de vluchter een ander uiterlijk.
 - **Aanhouden**: door Zeist rijden burgers op scooters, bij alle spelers op dezelfde plek. De vluchter ziet er voor
-  jagers net zo uit, dus een jager moet zelf op ARRESTEER drukken. Houdt hij een burger aan, dan staat hij zes tellen
+  jagers net zo uit, dus een jager moet zelf op ARRESTEER drukken. Houdt hij een burger aan, dan staat hij vier tellen
   stil en hoort iedereen het. Solo vergissen de jagers van het spel zich ook, vaker naarmate ze minder van je weten.
+- **Hulp voor de jager**: jagers rijden 10% sneller dan de vluchter, zien scooters op 250 meter en krijgen elke 20 tellen
+  een ping. Een gele pijl wijst de scooters aan die bij het bekende signalement passen.
 - **Sirene**: jagers rijden sneller met de sirene aan, maar de tank is beperkt en de vluchter hoort een sirene al op
   ruim 400 meter. Een stille jager valt pas op 260 meter op.
 - **Meer jagers, meer geld**: per extra jager start de vluchter met €5 meer contant.

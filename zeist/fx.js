@@ -49,13 +49,18 @@ const DARK = 0x1a1e2c, POLICE_BLUE = 0x1848b8, HIVIS = 0xd9f51f;
 // kind "civ": burger of vluchter, look = [jas, helm, scooter, rugzak] als kleuren, elk een groot, eigen vlak.
 // kind "police": jager, wit met blauw en geel en een zwaailicht; de ring op de weg heeft de kleur van de speler.
 // kind "bus": de vluchter zit in de bus.
-function makeBody(kind, color, look, me) {
+function makeBody(kind, color, look, me, mark) {
   const g = new THREE.Group(), dark = lambert(DARK);
   const sh = part(g, GEO.disc, SHADOW, 4.2, kind === "bus" ? 8.5 : 5.6, 1, 0, 0, .12);
   const out = { g, pack: null, bar: null, chev: null };
   if (kind !== "civ" || me) { const r = part(g, GEO.ring, new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide }), 7.2, 7.2, 1, 0, 0, .2); r.renderOrder = 1; }
   if (me) {                                                   // pijl boven je eigen poppetje
     out.chev = part(g, GEO.cone, new THREE.MeshBasicMaterial({ color: 0xffffff }), 1.9, 2.6, 1.9, 0, 0, 16, .7);
+    out.chev.rotation.x = -Math.PI / 2;
+  }
+  if (mark) {                                                 // gele pijl en ring: past bij het signalement
+    part(g, GEO.ring, new THREE.MeshBasicMaterial({ color: 0xffd84d, side: THREE.DoubleSide }), 7.2, 7.2, 1, 0, 0, .2).renderOrder = 1;
+    out.chev = part(g, GEO.cone, new THREE.MeshBasicMaterial({ color: 0xffd84d }), 1.9, 2.6, 1.9, 0, 0, 16, .7);
     out.chev.rotation.x = -Math.PI / 2;
   }
   if (kind === "bus") {
@@ -94,7 +99,7 @@ function makeBody(kind, color, look, me) {
   }
   return out;
 }
-function makeRider(color, look, kind, me) {
+function makeRider(color, look, kind, me, mark) {
   const g = new THREE.Group(), c = new THREE.Color(color);
   const halo = add(g, new THREE.CircleGeometry(9, 28), glow(c, kind === "civ" && !me ? .1 : .3), 0, 0, .3); // gloed op de weg
   const lamp = add(g, new THREE.SphereGeometry(1.6, 10, 8), glow(0x2a6bff, .9), 0, -3.6, 11.3); lamp.visible = false; // gloed van het zwaailicht
@@ -111,15 +116,15 @@ function makeRider(color, look, kind, me) {
   const tg = new THREE.BufferGeometry(); tg.setAttribute("position", new THREE.BufferAttribute(pos, 3)); tg.setAttribute("color", new THREE.BufferAttribute(colr, 3)); tg.setIndex(idx);
   const trail = new THREE.Mesh(tg, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: kind === "civ" && !me ? .25 : .8, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
   trail.frustumCulled = false; world.add(trail);
-  const body = makeBody(kind, c, look, me);
+  const body = makeBody(kind, c, look, me, mark);
   g.scale.setScalar(1.9); body.g.scale.setScalar(1.9); world.add(g); world2.add(body.g);
   return { g, g2: body.g, pack: body.pack, bar: body.bar, chev: body.chev, kind, flame, trail, pts: [], halo, lamp, base: c, x: 0, y: 0, h: 0, vh: null, lean: 0 };
 }
 FX.rider = (id, s) => {
   if (!FX.ok) return;
-  let r = riders.get(id); const kind = s.bus ? "bus" : s.look ? "civ" : "police", sig = kind + (s.color || "#3df2ff") + (s.look ? s.look.join("") : "");
+  let r = riders.get(id); const kind = s.bus ? "bus" : s.look ? "civ" : "police", sig = kind + (s.mark ? "!" : "") + (s.color || "#3df2ff") + (s.look ? s.look.join("") : "");
   if (r && r.sig !== sig) { FX.dropRider(id); r = null; }                // ander uiterlijk (bus, nieuwe identiteit): opnieuw opbouwen
-  if (!r) { r = makeRider(s.color || "#3df2ff", s.look, kind, id === "me"); r.sig = sig; riders.set(id, r); }
+  if (!r) { r = makeRider(s.color || "#3df2ff", s.look, kind, id === "me", !!s.mark); r.sig = sig; riders.set(id, r); }
   r.x = s.x; r.y = s.y; r.h = s.h; r.boost = !!s.boost; r.carry = !!s.carry; r.siren = !!s.siren;
 };
 FX.dropRider = id => { const r = riders.get(id); if (r) { world.remove(r.g); world.remove(r.trail); world2.remove(r.g2); riders.delete(id); } };
