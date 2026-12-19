@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Zeist Rush</title>
+<meta name="description" content="Vlieg met je drone door 3D-Zeist, pak de drops en blijf de Slotgeest voor. Elke dag een nieuwe route.">
+<meta name="theme-color" content="#060914">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.0.0/dist/maplibre-gl.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;900&family=Manrope:wght@500;700;800&display=swap">
+<style>
+/* Eén wereld: Zeist bij nacht in neon. De kaart is het spel, de UI zweeft erboven. */
+:root{
+  color-scheme:dark;
+  --bg:#060914; --ink:#eaf2ff; --muted:#93a4c8;
+  --cyan:#3df2ff; --pink:#ff4fa3; --gold:#ffd84d; --lime:#8dff6a; --danger:#ff3355;
+  --glass:rgba(8,12,28,.72); --line:rgba(120,160,255,.22);
+  --display:"Unbounded","Arial Black",system-ui,sans-serif;
+  --body:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --st:env(safe-area-inset-top,0px); --sb:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-weight:700;overflow:hidden;overscroll-behavior:none}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+#map{position:fixed;inset:0}
+.maplibregl-ctrl-attrib{background:rgba(6,9,20,.6)!important;color:#9ab!important;font:500 10px var(--body)!important}
+.maplibregl-ctrl-attrib a{color:#9ab!important}
+#touch{position:fixed;inset:0;touch-action:none;z-index:2}
+
+/* ---------- schermen ---------- */
+.screen{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+  padding:calc(var(--st) + 20px) 18px calc(var(--sb) + 30px);
+  background:linear-gradient(180deg,rgba(6,9,20,.55) 0%,rgba(6,9,20,0) 30%,rgba(6,9,20,.25) 55%,rgba(6,9,20,.94) 100%)}
+.card{width:min(440px,100%);display:flex;flex-direction:column;gap:12px}
+.logo{position:absolute;top:calc(var(--st) + 7vh);left:0;right:0;text-align:center;pointer-events:none}
+.logo h1{font-family:var(--display);font-weight:900;font-size:clamp(2.6rem,13vw,5rem);line-height:.9;margin:0;letter-spacing:-.03em;
+  color:#fff;text-shadow:0 0 22px rgba(61,242,255,.75),0 0 60px rgba(255,79,163,.6)}
+.logo h1 span{display:block;color:var(--cyan)}
+.logo p{margin:12px 0 0;font-size:.95rem;color:var(--ink);text-shadow:0 1px 10px #000}
+.pill{display:inline-block;padding:5px 12px;border-radius:99px;background:var(--glass);border:1px solid var(--line);font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;backdrop-filter:blur(8px)}
+.btn{display:flex;align-items:center;gap:14px;width:100%;padding:16px 18px;border-radius:18px;text-align:left;
+  background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(10px);transition:transform .12s}
+.btn:active{transform:scale(.97)}
+.btn b{font-family:var(--display);font-weight:600;font-size:1.02rem;display:block}
+.btn small{color:var(--muted);font-weight:500;font-size:.8rem}
+.btn .em{font-size:1.9rem;line-height:1}
+.btn.primary{background:linear-gradient(120deg,#12d6e6,#7a5cff 55%,#ff4fa3);border:0;color:#04101c;box-shadow:0 10px 40px rgba(61,242,255,.35)}
+.btn.primary small{color:rgba(4,16,28,.75);font-weight:700}
+.row{display:flex;gap:10px}
+.row>*{flex:1}
+.mini{padding:11px 12px;border-radius:14px;background:var(--glass);border:1px solid var(--line);font-size:.8rem;text-align:center;backdrop-filter:blur(10px)}
+.mini b{display:block;font-family:var(--display);font-size:1rem;color:var(--gold)}
+.toggle{justify-content:space-between;padding:12px 16px;font-size:.85rem}
+.toggle i{width:44px;height:26px;border-radius:99px;background:#26304f;position:relative;flex:none;transition:.2s}
+.toggle i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+.toggle[aria-pressed=true] i{background:var(--cyan)}
+.toggle[aria-pressed=true] i::after{left:21px}
+#challenge{border-color:var(--pink);box-shadow:0 0 30px rgba(255,79,163,.35);padding:12px 16px;border-radius:16px;background:var(--glass);font-size:.9rem;backdrop-filter:blur(10px)}
+#challenge b{color:var(--pink)}
+
+/* ---------- HUD ---------- */
+#hud{position:fixed;inset:0;z-index:5;pointer-events:none;padding:calc(var(--st) + 10px) 12px calc(var(--sb) + 14px)}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.stat{background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:7px 12px;backdrop-filter:blur(8px);min-width:86px}
+.stat small{display:block;font-size:.62rem;letter-spacing:.1em;color:var(--muted);text-transform:uppercase}
+.stat b{font-family:var(--display);font-size:1.25rem;font-variant-numeric:tabular-nums}
+#time.low b{color:var(--danger);animation:pulse .5s infinite alternate}
+@keyframes pulse{to{transform:scale(1.12)}}
+#nav{position:absolute;left:50%;top:calc(var(--st) + 74px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;
+  background:var(--glass);border:1px solid var(--line);border-radius:99px;padding:6px 16px 6px 8px;backdrop-filter:blur(8px);max-width:92vw}
+#arrow{width:38px;height:38px;flex:none;border-radius:50%;background:rgba(61,242,255,.14);display:grid;place-items:center;transition:transform .08s linear}
+#arrow svg{width:22px;height:22px;filter:drop-shadow(0 0 6px var(--cyan))}
+#nav div{line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#nav b{font-size:.92rem} #nav small{color:var(--cyan);font-size:.78rem;display:block}
+#pips{display:flex;gap:4px;margin-top:6px}
+#pips i{width:11px;height:11px;border-radius:3px;background:#2a3355}
+#pips i.on{background:var(--lime);box-shadow:0 0 8px var(--lime)}
+#pips i.gold{background:var(--gold);box-shadow:0 0 8px var(--gold)}
+#pips i.cur{outline:2px solid var(--cyan)}
+#combo{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%);font-family:var(--display);font-weight:900;font-size:2.4rem;color:var(--gold);
+  text-shadow:0 0 20px rgba(255,216,77,.8);opacity:0;transition:opacity .25s}
+#combo.show{opacity:1}
+#combo.bump{animation:bump .22s}
+@keyframes bump{50%{transform:translate(-50%,-50%) scale(1.35)}}
+#boostwrap{position:absolute;right:14px;bottom:calc(var(--sb) + 26px);display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:auto}
+#boost{width:86px;height:86px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8ac4,#ff2e8f 60%,#a3155c);font-family:var(--display);font-size:.72rem;color:#fff;
+  box-shadow:0 0 0 4px rgba(255,79,163,.25),0 8px 30px rgba(255,46,143,.55);touch-action:none;user-select:none}
+#boost.on{transform:scale(.92);box-shadow:0 0 0 8px rgba(255,79,163,.4),0 0 50px rgba(255,46,143,.9)}
+#bar{width:86px;height:8px;border-radius:9px;background:#1d2440;overflow:hidden}
+#bar i{display:block;height:100%;width:50%;background:linear-gradient(90deg,var(--pink),var(--gold))}
+#hint{position:absolute;left:14px;bottom:calc(var(--sb) + 40px);background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:.82rem;max-width:56vw;transition:opacity .6s}
+#ghostwarn{position:absolute;left:50%;bottom:calc(var(--sb) + 150px);transform:translateX(-50%);font-family:var(--display);font-size:.8rem;color:#fff;background:rgba(255,51,85,.85);
+  padding:6px 14px;border-radius:99px;opacity:0;transition:opacity .2s;white-space:nowrap}
+#vig{position:fixed;inset:0;z-index:4;pointer-events:none;box-shadow:inset 0 0 160px 40px rgba(255,30,70,.9);opacity:0}
+#flash{position:fixed;inset:0;z-index:6;pointer-events:none;background:#fff;opacity:0}
+#toast{position:fixed;z-index:7;left:50%;top:calc(var(--st) + 140px);transform:translate(-50%,-20px);width:min(380px,90vw);pointer-events:none;opacity:0;transition:.3s;
+  background:linear-gradient(120deg,rgba(18,214,230,.94),rgba(122,92,255,.94));color:#04101c;border-radius:18px;padding:12px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 12px 50px rgba(61,242,255,.4)}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast .em{font-size:2.1rem}
+#toast b{font-family:var(--display);font-size:.95rem;display:block}
+#toast small{font-weight:700;font-size:.8rem;opacity:.85}
+#toast em{margin-left:auto;font-style:normal;font-family:var(--display);font-weight:900;font-size:1.05rem;white-space:nowrap}
+#count{position:fixed;inset:0;z-index:8;display:grid;place-items:center;pointer-events:none;font-family:var(--display);font-weight:900;font-size:30vw;color:#fff;text-shadow:0 0 60px var(--cyan)}
+#count span{animation:cd .9s both}
+@keyframes cd{from{transform:scale(2.2);opacity:0}30%{opacity:1}to{transform:scale(.7);opacity:0}}
+
+/* ---------- markers ---------- */
+.drone{width:76px;height:76px;pointer-events:none;will-change:transform}
+.drone svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 14px 10px rgba(0,0,0,.55)) drop-shadow(0 0 14px rgba(61,242,255,.8));transition:transform .12s}
+.drone .rot{animation:spin .12s linear infinite;transform-box:fill-box;transform-origin:center}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ghost{font-size:54px;line-height:1;filter:drop-shadow(0 0 18px #ff3355) drop-shadow(0 0 40px #ff3355);animation:bob 1s ease-in-out infinite alternate;pointer-events:none}
+@keyframes bob{to{transform:translateY(-10px) rotate(6deg)}}
+.target{pointer-events:none;display:flex;flex-direction:column;align-items:center;transform:translateY(-90px)}
+.target span{font-size:40px;filter:drop-shadow(0 0 14px var(--cyan));animation:bob 1s ease-in-out infinite alternate}
+.target b{margin-top:2px;font:800 12px var(--body);background:var(--cyan);color:#04101c;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.target.gold b{background:var(--gold)}
+.pin{display:flex;flex-direction:column;align-items:center;cursor:pointer}
+.pin span{width:40px;height:40px;border-radius:50% 50% 50% 6px;transform:rotate(-45deg);display:grid;place-items:center;background:#16204a;border:2px solid var(--cyan);box-shadow:0 0 16px rgba(61,242,255,.6)}
+.pin span i{transform:rotate(45deg);font-style:normal;font-size:20px}
+.pin.done span{background:var(--gold);border-color:#fff;box-shadow:0 0 22px rgba(255,216,77,.9)}
+.me{width:22px;height:22px;border-radius:50%;background:var(--cyan);border:3px solid #fff;box-shadow:0 0 0 10px rgba(61,242,255,.25),0 0 30px var(--cyan)}
+
+/* ---------- resultaat ---------- */
+#end .card{background:var(--glass);border:1px solid var(--line);border-radius:24px;padding:20px;backdrop-filter:blur(14px)}
+#end h2{font-family:var(--display);font-weight:900;margin:0;font-size:1.5rem}
+#endscore{font-family:var(--display);font-weight:900;font-size:3.2rem;line-height:1;color:var(--gold);text-shadow:0 0 30px rgba(255,216,77,.5)}
+#grid{font-size:1.6rem;letter-spacing:.08em}
+#endline{color:var(--muted);font-weight:500;font-size:.9rem;margin:0}
+#name{width:100%;padding:13px 14px;border-radius:14px;border:1px solid var(--line);background:#0b1024;color:var(--ink);font:700 1rem var(--body)}
+.btn.center{justify-content:center;text-align:center}
+
+/* ---------- straatmodus ---------- */
+#gps{position:fixed;inset:0;z-index:9;pointer-events:none;padding:calc(var(--st) + 10px) 12px calc(var(--sb) + 12px);display:flex;flex-direction:column;justify-content:space-between}
+#gps>*{pointer-events:auto}
+#gpstop{display:flex;gap:8px;align-items:center}
+.round{width:46px;height:46px;border-radius:50%;background:var(--glass);border:1px solid var(--line);font-size:1.2rem;backdrop-filter:blur(8px);flex:none}
+#gpsstat{flex:1;background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:8px 12px;font-size:.8rem;backdrop-filter:blur(8px)}
+#gpsstat b{font-family:var(--display);color:var(--gold)}
+#sheet{background:var(--glass);border:1px solid var(--line);border-radius:22px;padding:14px;backdrop-filter:blur(14px);width:min(460px,100%);margin:0 auto}
+#near{display:flex;gap:12px;align-items:center}
+#near .em{font-size:2.3rem}
+#near b{font-family:var(--display);font-size:1rem;display:block}
+#near small{color:var(--muted);font-weight:500}
+#claim{margin-top:12px}
+#claim:disabled{filter:grayscale(1) brightness(.6);box-shadow:none}
+#gpsmsg{font-size:.8rem;color:var(--muted);font-weight:500;margin:10px 2px 0}
+#list{display:flex;gap:8px;overflow-x:auto;margin-top:12px;padding-bottom:4px;scrollbar-width:none}
+#list button{flex:none;padding:8px 12px;border-radius:12px;background:#0f1630;border:1px solid var(--line);font-size:.75rem;white-space:nowrap}
+#list button.done{border-color:var(--gold);color:var(--gold)}
+#load{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-items:center;font-family:var(--display);color:var(--cyan);transition:opacity .6s}
+@media (prefers-reduced-motion:reduce){.ghost,.target span,#count span{animation:none}}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="touch" hidden></div>
+<div id="vig"></div><div id="flash"></div>
+
+<div id="hud" hidden>
+  <div class="top">
+    <div class="stat" id="time"><small>Tijd</small><b>0.0</b></div>
+    <div class="stat" style="text-align:right"><small>Score</small><b id="score">0</b><div id="pips"></div></div>
+  </div>
+  <div id="nav"><div id="arrow"><svg viewBox="0 0 24 24"><path d="M12 2l8 19-8-5-8 5z" fill="#3df2ff"/></svg></div><div><b id="navname"></b><small id="navdist"></small></div></div>
+  <div id="combo"></div>
+  <div id="ghostwarn">👻 DE SLOTGEEST ZIT OP JE</div>
+  <div id="hint">👆 Sleep links/rechts om te sturen<br>🔥 Houd BOOST vast voor snelheid</div>
+  <div id="boostwrap"><div id="bar"><i></i></div><button id="boost">BOOST</button></div>
+</div>
+<div id="toast"><span class="em"></span><div><b></b><small></small></div><em></em></div>
+<div id="count" hidden></div>
+
+<section class="screen" id="home">
+  <div class="logo"><span class="pill" id="daypill">Rush #1</span><h1>ZEIST<span>RUSH</span></h1><p>Pak de drops. Blijf de Slotgeest voor.</p></div>
+  <div class="card">
+    <div id="challenge" hidden></div>
+    <div class="row">
+      <div class="mini"><b id="hbest">–</b>beste vandaag</div>
+      <div class="mini"><b id="hstreak">0</b>dagen op rij</div>
+      <div class="mini"><b id="hclaims">0/0</b>geclaimd</div>
+    </div>
+    <button class="btn primary" id="play"><span class="em">🛋️</span><span><b>BANKMODUS</b><small>De route van vandaag, voor heel Zeist dezelfde</small></span></button>
+    <button class="btn" id="street"><span class="em">📍</span><span><b>STRAATMODUS</b><small>Ga erheen met GPS, claim de plek: ×2 punten op de bank</small></span></button>
+    <button class="btn toggle" id="fromhome" aria-pressed="false"><span>🚀 Stijg op vanaf je eigen bank (GPS)</span><i></i></button>
+  </div>
+</section>
+
+<section class="screen" id="end" hidden>
+  <div class="card">
+    <span class="pill" id="endpill"></span>
+    <h2 id="endtitle"></h2>
+    <div id="endscore">0</div>
+    <div id="grid"></div>
+    <p id="endline"></p>
+    <input id="name" maxlength="14" placeholder="Je naam (voor je uitdaging)" autocomplete="nickname">
+    <button class="btn primary center" id="share"><b>📣 Daag je vrienden uit</b></button>
+    <div class="row">
+      <button class="btn center" id="again"><b>↻ Opnieuw</b></button>
+      <button class="btn center" id="tohome"><b>Menu</b></button>
+    </div>
+  </div>
+</section>
+
+<section id="gps" hidden>
+  <div id="gpstop"><button class="round" id="gpsback" aria-label="Terug">←</button><div id="gpsstat"></div><button class="round" id="recenter" aria-label="Naar mijn locatie">◎</button></div>
+  <div id="sheet">
+    <div id="near"><span class="em">📍</span><div><b>GPS zoeken…</b><small>Sta even stil, buiten werkt het best.</small></div></div>
+    <button class="btn primary center" id="claim" disabled><b>CLAIM DEZE PLEK</b></button>
+    <p id="gpsmsg">Kijk op de weg, niet op je scherm. Claimen kan binnen 60 meter van de plek.</p>
+    <div id="list"></div>
+  </div>
+</section>
+<div id="load">Zeist laden…</div>
+
+<script src="https://unpkg.com/maplibre-gl@5.0.0/dist/maplibre-gl.js"></script>
+<script>
+"use strict";
+/* ================= Plekken (coördinaten uit OpenStreetMap) ================= */
+const PLACES=[
+ ["slot","Slot Zeist","🏰",52.078988,5.234202,"Gebouwd tussen 1677 en 1686. Hier woont de Slotgeest."],
+ ["figi","Figi","🍿",52.081751,5.239340,"Film, popcorn, Het Rond. Klassieker."],
+ ["walkart","Walkartpark","🌳",52.084061,5.240535,"Chillplek midden in het centrum."],
+ ["broeder","Broederplein","⛪",52.079734,5.237129,"De Hernhutters wonen hier al sinds 1746."],
+ ["belcour","Belcour","🛍️",52.086553,5.241658,"Shoppen? Geen tijd. Doorvliegen."],
+ ["wilhelmina","Wilhelminapark","🦆",52.085811,5.246919,"Rondje park, maar dan iets sneller."],
+ ["herten","Hertenkamp","🦌",52.084543,5.255299,"De herten keken niet eens op."],
+ ["bus","Busstation","🚌",52.089463,5.249794,"Bus gemist? Jij vliegt toch."],
+ ["zwembad","Zwembad Dijnselburg","🏊",52.105873,5.240866,"Bommetje vanaf de hoge. In gedachten."],
+ ["saestum","Sportpark Saestum","⚽",52.089723,5.208156,"Helemaal aan de rand van Zeist."],
+ ["hockey","Schaerweijde","🏑",52.104075,5.265934,"Sticks omhoog."],
+ ["knvb","KNVB Campus","🦁",52.087680,5.290455,"Hier traint Oranje. Jij nu ook."],
+ ["station","Station Driebergen-Zeist","🚆",52.066138,5.258770,"Heet Driebergen-Zeist, ligt in Driebergen. Tja."],
+ ["pyramide","Pyramide van Austerlitz","🔺",52.090417,5.342789,"In 1804 opgeworpen door de soldaten van generaal Marmont."],
+ ["beaufort","Beauforthuis, Austerlitz","🎶",52.087880,5.302068,"Klein dorp, grote naam."],
+ ["dolder","Station Den Dolder","🌲",52.140227,5.242097,"Zo ver naar het noorden reikt Zeist dus."],
+ ["lflat","L-flat","🏢",52.101640,5.232710,"Honderden voordeuren in één gebouw."],
+ ["vollenhove","Winkelcentrum Vollenhove","🛒",52.100517,5.221709,"Vollenhove: check."],
+ ["vrije","Socrateslaan","🎨",52.099488,5.259613,"Stichtse Vrije School. Wijs."],
+ ["heide","Heidestein","🐑",52.074621,5.281399,"Heide en stilte. Tot jij kwam."],
+ ["mac","De Mac bij de A28","🍟",52.113831,5.260030,"Drive-through? Fly-through."],
+ ["bos","Zeisterbos","🌲",52.089386,5.266512,"Bomen ontwijken hoeft niet, je vliegt erboven."],
+ ["blikken","Blikkenburg","🛡️",52.073271,5.235284,"Ridderhofstad om de hoek bij het Slot."],
+ ["ccz","Kerckebosch","🎒",52.076345,5.265694,"Geen les vandaag. Wel een drop."],
+ ["olz","Blikkenburgerlaan","📚",52.074737,5.242816,"School's out."],
+ ["breul","De Breul","🌿",52.069651,5.260695,"Landgoed vlak bij het station."]
+].map(p=>({id:p[0],name:p[1],em:p[2],lat:p[3],lon:p[4],line:p[5]}));
+
+/* ================= Hulpjes ================= */
+const $=id=>document.getElementById(id);
+const LAT0=52.0865,LON0=5.2450,MX=111320*Math.cos(LAT0*Math.PI/180),MY=110574;
+const toM=(lat,lon)=>({x:(lon-LON0)*MX,y:(lat-LAT0)*MY});
+const toLL=p=>[LON0+p.x/MX,LAT0+p.y/MY];
+PLACES.forEach(p=>Object.assign(p,toM(p.lat,p.lon)));
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const fmt=n=>Math.round(n).toLocaleString("nl-NL");
+const fmtD=m=>m<1000?Math.round(m/10)*10+" m":(m/1000).toFixed(1).replace(".",",")+" km";
+const angDiff=(a,b)=>((a-b+540)%360)-180;
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function dayNumber(){const n=new Date(),a=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()),b=Date.UTC(2026,11,19);return Math.max(1,Math.round((a-b)/864e5)+1)}
+const DAY=dayNumber();
+
+/* ================= Opslag ================= */
+let save={best:{},claims:{},name:"",streak:0,last:0,fromHome:false};
+try{Object.assign(save,JSON.parse(localStorage.getItem("zeistrush1")||"{}"))}catch(e){}
+const store=()=>{try{localStorage.setItem("zeistrush1",JSON.stringify(save))}catch(e){}};
+const claimCount=()=>PLACES.filter(p=>save.claims[p.id]).length;
+function rank(){const n=claimCount();return n>=PLACES.length?"Legende van Zeist":n>=15?"Baas van de Heuvelrug":n>=8?"Slotbewoner":n>=3?"Echte Zeistenaar":"Toerist"}
+
+/* ================= Route van de dag ================= */
+const DROPS=8;
+function buildRoute(day){
+  const r=rng(day*7919+17),used=new Set(),out=[];let cur=PLACES[0];
+  for(let i=0;i<DROPS;i++){
+    let c=PLACES.filter(p=>!used.has(p.id)&&dist(cur,p)>650&&dist(cur,p)<3900);
+    if(!c.length)c=PLACES.filter(p=>!used.has(p.id)).sort((a,b)=>dist(cur,a)-dist(cur,b)).slice(0,3);
+    cur=c[Math.floor(r()*c.length)];used.add(cur.id);out.push(cur);
+  }
+  return out;
+}
+const ROUTE=buildRoute(DAY);
+
+/* ================= Geluid ================= */
+let ac;
+function tone(f,d=.12,type="square",v=.06,slide=0){
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;
+    o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),t+d);
+    g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d);
+  }catch(e){}
+}
+const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+
+/* ================= Kaart: OpenFreeMap + OSM, omgekleurd naar neon-nacht ================= */
+function neon(st){
+  st.layers=st.layers.filter(l=>l.type!=="raster"&&!/shield|one_way|housenumber|boundary|hatching/.test(l.id));
+  for(const l of st.layers){
+    const id=l.id;l.paint=l.paint||{};
+    if(l.type==="background"){l.paint={"background-color":"#070b1a"}}
+    else if(l.type==="fill"){
+      delete l.paint["fill-pattern"];delete l.paint["fill-outline-color"];
+      l.paint["fill-color"]=/water/.test(id)?"#0b2f66":/wood/.test(id)?"#0a2b24":/park|grass|pitch|cemetery|track/.test(id)?"#0d3a2c":/building/.test(id)?"#141b3d":/sand/.test(id)?"#2a2440":"#0b1126";
+      l.paint["fill-opacity"]=/residential|school|hospital/.test(id)?0.5:1;
+    }
+    else if(l.type==="line"){
+      const casing=/casing/.test(id);
+      let c="#2b3f7a";
+      if(/waterway/.test(id))c="#1b63c9";
+      else if(/park/.test(id))c="#12503c";
+      else if(/rail/.test(id))c="#b48cff";
+      else if(/motorway/.test(id))c="#ff4f8f";
+      else if(/trunk_primary/.test(id))c="#ffb347";
+      else if(/secondary_tertiary/.test(id))c="#46d9ff";
+      else if(/path|pedestrian/.test(id))c="#1f7a63";
+      else if(/aeroway/.test(id))c="#3a4a80";
+      l.paint["line-color"]=casing?"#04060f":c;
+      delete l.paint["line-dasharray"];
+      if(casing)l.paint["line-opacity"]=.9;
+    }
+    else if(l.type==="symbol"){
+      l.paint["text-color"]=/poi/.test(id)?"#9fe9ff":/place|label/.test(id)?"#ffffff":"#b9c8ee";
+      l.paint["text-halo-color"]="#04060f";l.paint["text-halo-width"]=1.6;l.paint["icon-opacity"]=.85;
+    }
+    else if(l.type==="fill-extrusion"){
+      l.minzoom=13;
+      l.paint={
+        "fill-extrusion-color":["interpolate",["linear"],["coalesce",["get","render_height"],6],0,"#1a2560",9,"#27349a",18,"#4b3fd0",35,"#9a3fe0",70,"#ff4fa3"],
+        "fill-extrusion-height":["*",1.35,["coalesce",["get","render_height"],6]],
+        "fill-extrusion-base":["coalesce",["get","render_min_height"],0],
+        "fill-extrusion-opacity":.93,"fill-extrusion-vertical-gradient":true
+      };
+    }
+  }
+  st.light={anchor:"viewport",color:"#bcd0ff",intensity:.45,position:[1.3,210,35]};
+  st.sky={"sky-color":"#050816","horizon-color":"#ff4fa3","fog-color":"#1a1450","sky-horizon-blend":.75,"horizon-fog-blend":.85,"fog-ground-blend":.55,"atmosphere-blend":0};
+  return st;
+}
+
+let map,droneMk,ghostMk,targetMk,meMk,pins=[];
+const el=(cls,html)=>{const d=document.createElement("div");d.className=cls;d.innerHTML=html;return d};
+const hex=(p,r,n=8)=>{const c=[];for(let i=0;i<=n;i++){const a=i/n*Math.PI*2;c.push(toLL({x:p.x+Math.cos(a)*r,y:p.y+Math.sin(a)*r}))}return[c]};
+
+async function boot(){
+  let st;
+  try{st=neon(await (await fetch("https://tiles.openfreemap.org/styles/liberty")).json())}
+  catch(e){$("load").textContent="Geen verbinding met de kaart. Check je internet.";return}
+  map=new maplibregl.Map({container:"map",style:st,center:[PLACES[0].lon,PLACES[0].lat],zoom:16.1,pitch:66,bearing:20,maxPitch:80,
+    attributionControl:{compact:true},fadeDuration:0,canvasContextAttributes:{antialias:true}});
+  window.ZR={get map(){return map},get run(){return R},PLACES,ROUTE};
+  setHandlers(false);
+  map.on("load",()=>{
+    map.addSource("orbs",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
+    map.addSource("beam",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
+    map.addSource("trail",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
+    map.addLayer({id:"trail-glow",type:"line",source:"trail",layout:{"line-cap":"round","line-join":"round"},paint:{"line-color":"#3df2ff","line-width":14,"line-blur":10,"line-opacity":.55}});
+    map.addLayer({id:"trail",type:"line",source:"trail",layout:{"line-cap":"round","line-join":"round"},paint:{"line-color":"#eaffff","line-width":3}});
+    map.addLayer({id:"orb-glow",type:"circle",source:"orbs",paint:{"circle-radius":["interpolate",["exponential",2],["zoom"],13,5,17,46],"circle-color":"#ffd84d","circle-blur":1,"circle-opacity":.55,"circle-pitch-alignment":"map"}});
+    map.addLayer({id:"orbs",type:"fill-extrusion",source:"orbs",paint:{"fill-extrusion-color":"#fff3a6","fill-extrusion-base":26,"fill-extrusion-height":44,"fill-extrusion-opacity":.95}});
+    map.addLayer({id:"beam-glow",type:"circle",source:"beam",paint:{"circle-radius":["interpolate",["exponential",2],["zoom"],12,8,17,150],"circle-color":["get","c"],"circle-blur":.8,"circle-opacity":.45,"circle-pitch-alignment":"map"}});
+    map.addLayer({id:"beam",type:"fill-extrusion",source:"beam",paint:{"fill-extrusion-color":["get","c"],"fill-extrusion-height":520,"fill-extrusion-opacity":.5}});
+    $("load").style.opacity=0;setTimeout(()=>$("load").remove(),700);
+  });
+  droneMk=new maplibregl.Marker({element:el("drone",
+   `<svg viewBox="-50 -50 100 100"><g stroke="#3df2ff" stroke-width="5" stroke-linecap="round"><path d="M-26-26L26 26M26-26L-26 26"/></g>
+    ${[[-28,-28],[28,-28],[-28,28],[28,28]].map(p=>`<g transform="translate(${p[0]} ${p[1]})"><circle r="15" fill="rgba(61,242,255,.16)" stroke="#3df2ff" stroke-width="2"/><rect class="rot" x="-14" y="-2" width="28" height="4" rx="2" fill="#fff"/></g>`).join("")}
+    <path d="M0-20L12 10 0 4-12 10z" fill="#fff"/><circle r="5" cy="-4" fill="#ff4fa3"/></svg>`)});
+  ghostMk=new maplibregl.Marker({element:el("ghost","👻")});
+  targetMk=new maplibregl.Marker({element:el("target","<span></span><b></b>"),anchor:"bottom"});
+  meMk=new maplibregl.Marker({element:el("me","")});
+  requestAnimationFrame(frame);
+}
+function setHandlers(on){for(const h of ["dragPan","scrollZoom","boxZoom","dragRotate","keyboard","doubleClickZoom","touchZoomRotate","touchPitch"])map[h][on?"enable":"disable"]()}
+const setData=(src,features)=>{const s=map.getSource(src);s&&s.setData({type:"FeatureCollection",features})};
+
+/* ================= Besturing ================= */
+const keys={};let steerTouch=0,boostHeld=false,dragId=null,dragX=0;
+addEventListener("keydown",e=>{keys[e.key.toLowerCase()]=1;if(mode==="run"&&/^(arrow|w|a|s|d| )/.test(e.key.toLowerCase()))e.preventDefault()});
+addEventListener("keyup",e=>{keys[e.key.toLowerCase()]=0});
+const T=$("touch");
+T.addEventListener("pointerdown",e=>{dragId=e.pointerId;dragX=e.clientX;steerTouch=0;T.setPointerCapture(e.pointerId)});
+T.addEventListener("pointermove",e=>{if(e.pointerId===dragId)steerTouch=clamp((e.clientX-dragX)/60,-1,1)});
+const up=e=>{if(e.pointerId===dragId){dragId=null;steerTouch=0}};
+T.addEventListener("pointerup",up);T.addEventListener("pointercancel",up);
+const B=$("boost");
+B.addEventListener("pointerdown",e=>{boostHeld=true;B.setPointerCapture(e.pointerId);e.preventDefault()});
+B.addEventListener("pointerup",()=>boostHeld=false);B.addEventListener("pointercancel",()=>boostHeld=false);
+
+/* ================= Spel ================= */
+const V0=92,TURN=125,ORB_R=42,DROP_R=75,GHOST_R=55;
+let mode="home",R=null,orbit=20,last=0,camB=20;
+
+function legOrbs(a,b,seed){
+  const d=dist(a,b),n=Math.floor((d-280)/170),ux=(b.x-a.x)/d,uy=(b.y-a.y)/d,out=[];
+  for(let i=0;i<n;i++){const t=170+i*170,off=95*Math.sin(i*.85+seed);out.push({x:a.x+ux*t-uy*off,y:a.y+uy*t+ux*off})}
+  return out;
+}
+function drawOrbs(){setData("orbs",R.orbs.map(o=>({type:"Feature",geometry:{type:"Polygon",coordinates:hex(o,9,6)},properties:{}})))}
+function setTarget(){
+  const p=ROUTE[R.leg],gold=!!save.claims[p.id];
+  targetMk.setLngLat([p.lon,p.lat]).addTo(map);
+  const e=targetMk.getElement();e.className=e.className.replace(/ ?gold/,"")+(gold?" gold":"");
+  e.querySelector("span").textContent=p.em;e.querySelector("b").textContent=p.name+(gold?" ×2":"");
+  setData("beam",[{type:"Feature",geometry:{type:"Polygon",coordinates:hex(p,20,10)},properties:{c:gold?"#ffd84d":"#3df2ff"}}]);
+  $("navname").textContent=p.em+" "+p.name;
+  [...$("pips").children].forEach((c,i)=>c.classList.toggle("cur",i===R.leg));
+}
+function startRun(start){
+  const s=start||PLACES[0],first=ROUTE[0];
+  R={x:s.x,y:s.y,h:Math.atan2(first.x-s.x,first.y-s.y)*180/Math.PI,boost:.6,time:0,score:0,combo:0,comboT:0,leg:0,got:[],caught:0,maxCombo:0,
+     orbs:[],ghost:null,trail:[],trailT:0,hurt:0,t:0,from:s};
+  R.time=dist(s,first)/V0*1.3+6;
+  R.orbs=legOrbs(s,first,DAY);
+  camB=R.h;
+  $("pips").innerHTML="<i></i>".repeat(DROPS);
+  drawOrbs();setTarget();setData("trail",[]);
+  droneMk.setLngLat(toLL(R)).addTo(map);ghostMk.remove();
+  $("home").hidden=true;$("end").hidden=true;$("hud").hidden=false;$("hint").style.opacity=1;
+  mode="count";
+  map.flyTo({center:toLL(R),bearing:R.h,pitch:72,zoom:16.3,padding:{top:innerHeight*.34,bottom:0,left:0,right:0},duration:2800,essential:true});
+  const C=$("count");C.hidden=false;let n=3;
+  const tick=()=>{C.innerHTML=`<span>${n||"GO"}</span>`;tone(n?440:880,.18,"square",.07);
+    if(n--)setTimeout(tick,900);else{setTimeout(()=>C.hidden=true,700);map.stop();mode="run";T.hidden=false;last=performance.now();setTimeout(()=>$("hint").style.opacity=0,5000)}};
+  tick();
+}
+function toast(em,title,sub,pts){
+  const t=$("toast");t.querySelector(".em").textContent=em;t.querySelector("b").textContent=title;t.querySelector("small").textContent=sub;t.querySelector("em").textContent=pts;
+  t.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("show"),2600);
+}
+function flash(color,o=.5){const f=$("flash");f.style.transition="none";f.style.background=color;f.style.opacity=o;requestAnimationFrame(()=>{f.style.transition="opacity .5s";f.style.opacity=0})}
+
+function step(dt){
+  R.t+=dt;
+  const kb=(keys["arrowright"]||keys["d"]?1:0)-(keys["arrowleft"]||keys["a"]?1:0);
+  const steer=clamp(kb+steerTouch,-1,1);
+  const wantBoost=(boostHeld||keys["arrowup"]||keys["w"]||keys[" "])&&R.boost>0.02;
+  B.classList.toggle("on",!!wantBoost);
+  R.boost=clamp(R.boost+(wantBoost?-.34:.035)*dt,0,1);
+  const base=V0*(1+.03*R.leg),v=base*(wantBoost?1.7:1)*(R.hurt>0?.55:1);
+  R.hurt=Math.max(0,R.hurt-dt);
+  R.h=(R.h+steer*TURN*dt+360)%360;
+  const hr=R.h*Math.PI/180;R.x+=Math.sin(hr)*v*dt;R.y+=Math.cos(hr)*v*dt;
+  R.time-=dt;R.comboT-=dt;
+  if(R.comboT<=0&&R.combo){R.combo=0;$("combo").classList.remove("show")}
+
+  // orbs
+  for(let i=R.orbs.length-1;i>=0;i--)if(dist(R,R.orbs[i])<ORB_R){
+    R.orbs.splice(i,1);R.combo=Math.min(10,R.combo+1);R.maxCombo=Math.max(R.maxCombo,R.combo);R.comboT=3.6;
+    R.score+=50*R.combo;R.boost=clamp(R.boost+.11,0,1);
+    tone(520+R.combo*70,.09,"triangle",.09);buzz(8);
+    const c=$("combo");c.textContent="×"+R.combo;c.classList.add("show");c.classList.remove("bump");void c.offsetWidth;c.classList.add("bump");
+    drawOrbs();
+  }
+  // drop
+  const tgt=ROUTE[R.leg],dT=dist(R,tgt);
+  if(dT<DROP_R){
+    const gold=!!save.claims[tgt.id],pts=(1000+R.combo*100)*(gold?2:1);
+    R.score+=pts;R.got.push(gold?2:1);R.leg++;
+    $("pips").children[R.leg-1].className=gold?"gold":"on";
+    toast(tgt.em,tgt.name,tgt.line,"+"+fmt(pts));flash(gold?"#ffd84d":"#3df2ff",.45);buzz([30,40,60]);
+    [523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.16,"square",.06),i*70));
+    if(R.leg>=DROPS)return finish(true);
+    const nx=ROUTE[R.leg];
+    R.time+=dist(tgt,nx)/V0*1.12+3.5;R.orbs=legOrbs(tgt,nx,DAY+R.leg);drawOrbs();setTarget();
+    if(!R.ghost){const b=R.h*Math.PI/180;R.ghost={x:R.x-Math.sin(b)*480,y:R.y-Math.cos(b)*480};ghostMk.setLngLat(toLL(R.ghost)).addTo(map);
+      setTimeout(()=>mode==="run"&&toast("👻","De Slotgeest is wakker","Hij komt achter je aan. Niet omkijken.",""),2700)}
+  }
+  // geest
+  let gd=9999;
+  if(R.ghost){
+    const g=R.ghost,gv=base*Math.min(1.12,.8+.045*R.leg);gd=dist(R,g);
+    g.x+=(R.x-g.x)/gd*gv*dt;g.y+=(R.y-g.y)/gd*gv*dt;
+    if(gd<GHOST_R){
+      R.caught++;R.time-=7;R.combo=0;R.hurt=1.2;$("combo").classList.remove("show");
+      const a=Math.random()*Math.PI*2;g.x=R.x+Math.cos(a)*560;g.y=R.y+Math.sin(a)*560;
+      toast("👻","GEPAKT","De Slotgeest jat 7 seconden.","−7s");flash("#ff3355",.6);buzz([120,60,120]);tone(160,.5,"sawtooth",.1,-110);
+    }
+    ghostMk.setLngLat(toLL(g));
+  }
+  const danger=clamp(1-(gd-90)/330,0,1);
+  $("vig").style.opacity=danger*.85;$("ghostwarn").style.opacity=danger>.35?1:0;
+  if(danger>.35&&(R.beepT=(R.beepT||0)-dt)<=0){R.beepT=.55-danger*.4;tone(220,.06,"sawtooth",.04)}
+
+  // spoor
+  if((R.trailT-=dt)<=0){R.trailT=.05;R.trail.push(toLL(R));if(R.trail.length>26)R.trail.shift();
+    if(R.trail.length>1)setData("trail",[{type:"Feature",geometry:{type:"LineString",coordinates:R.trail},properties:{}}])}
+
+  // camera + HUD
+  camB+=angDiff(R.h,camB)*Math.min(1,dt*5);
+  map.jumpTo({center:toLL(R),bearing:camB,pitch:wantBoost?75:72,zoom:16.3-(wantBoost?.25:0)});
+  droneMk.setLngLat(toLL(R));
+  droneMk.getElement().firstElementChild.style.transform=`rotate(${angDiff(R.h,camB)+steer*14}deg) scale(${wantBoost?1.12:1})`;
+  const brg=Math.atan2(tgt.x-R.x,tgt.y-R.y)*180/Math.PI;
+  $("arrow").style.transform=`rotate(${angDiff(brg,camB)}deg)`;
+  $("navdist").textContent=fmtD(dT);
+  $("score").textContent=fmt(R.score);
+  $("time").querySelector("b").textContent=Math.max(0,R.time).toFixed(1);
+  $("time").classList.toggle("low",R.time<6);
+  $("bar").firstElementChild.style.width=R.boost*100+"%";
+  if(R.time<=0)finish(false);
+}
+
+function finish(all){
+  mode="end";T.hidden=true;boostHeld=false;steerTouch=0;
+  $("vig").style.opacity=0;$("ghostwarn").style.opacity=0;$("hud").hidden=true;$("combo").classList.remove("show");
+  if(all)R.score+=Math.round(R.time)*100;
+  const prev=save.best[DAY]||0,record=R.score>prev;
+  if(record)save.best={[DAY]:R.score};
+  if(save.last!==DAY){save.streak=save.last===DAY-1?save.streak+1:1;save.last=DAY}
+  store();
+  orbit=camB;
+  $("endpill").textContent=`Rush #${DAY} · ${R.got.length}/${DROPS} drops`;
+  $("endtitle").textContent=all?"PERFECTE RUN 🔥":R.got.length>=5?"Lekker gevlogen":R.got.length>=2?"De tijd is op":"De Slotgeest lacht je uit";
+  $("endscore").textContent=fmt(R.score);
+  $("grid").textContent=gridText();
+  $("endline").textContent=(record&&prev?"Nieuw record vandaag. ":"")+(all?`Tijdbonus: ${Math.round(R.time)} s over. `:"")+
+    (R.caught?`${R.caught}× gepakt door de geest. `:"Nooit gepakt. ")+`Beste combo ×${R.maxCombo}.`+
+    (claimCount()?"":" Tip: claim plekken in Straatmodus voor ×2.");
+  $("name").value=save.name||"";
+  $("end").hidden=false;
+  all?[523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>tone(f,.25,"square",.07),i*110)):tone(200,.6,"sawtooth",.08,-140);
+}
+const gridText=()=>Array.from({length:DROPS},(_,i)=>R.got[i]===2?"🟨":R.got[i]?"🟩":"⬛").join("");
+
+/* ================= Delen ================= */
+function shareUrl(){const u=new URL(location.href);u.search="";u.hash="";u.searchParams.set("d",DAY);u.searchParams.set("s",R.score);if(save.name)u.searchParams.set("n",save.name);return u.toString()}
+$("share").onclick=async()=>{
+  save.name=$("name").value.trim().slice(0,14);store();
+  const text=`ZEIST RUSH #${DAY} 🚁\n${gridText()} ${R.got.length}/${DROPS}${R.caught?" 👻".repeat(Math.min(R.caught,3)):""}\n${fmt(R.score)} punten. Versla me dan:`;
+  const url=shareUrl(),lab=$("share").firstElementChild;
+  try{
+    if(navigator.share){await navigator.share({text,url});return}
+    await navigator.clipboard.writeText(text+"\n"+url);lab.textContent="✅ Gekopieerd, plak 'm in de groepsapp";
+  }catch(e){if(e&&e.name==="AbortError")return;lab.textContent="Kopieer de link uit je adresbalk";history.replaceState(null,"",url)}
+  setTimeout(()=>lab.textContent="📣 Daag je vrienden uit",3000);
+};
+(function challenge(){
+  const q=new URLSearchParams(location.search),s=parseInt(q.get("s"),10),d=parseInt(q.get("d"),10);
+  if(!s||!d)return;
+  const n=(q.get("n")||"Iemand").slice(0,14),c=$("challenge");
+  c.hidden=false;c.textContent="";
+  const b=document.createElement("b");b.textContent=n;
+  c.append("⚔️ ",b,d===DAY?` haalde ${fmt(s)} punten op de route van vandaag. Jij bent aan de beurt.`:` haalde ${fmt(s)} punten op Rush #${d}. Vandaag ligt er een nieuwe route: zet een score neer en stuur 'm terug.`);
+})();
+
+/* ================= Menu ================= */
+function home(){
+  mode="home";$("end").hidden=true;$("gps").hidden=true;$("hud").hidden=true;$("home").hidden=false;T.hidden=true;
+  $("daypill").textContent="Rush #"+DAY;
+  $("hbest").textContent=save.best[DAY]?fmt(save.best[DAY]):"–";
+  $("hstreak").textContent=save.last>=DAY-1?save.streak:0;
+  $("hclaims").textContent=claimCount()+"/"+PLACES.length;
+  $("fromhome").setAttribute("aria-pressed",!!save.fromHome);
+  if(map){setHandlers(false);droneMk.remove();ghostMk.remove();targetMk.remove();meMk.remove();pins.forEach(p=>p.remove());pins=[];
+    setData("orbs",[]);setData("beam",[]);setData("trail",[]);
+    map.flyTo({center:[PLACES[0].lon,PLACES[0].lat],zoom:16.1,pitch:66,bearing:orbit,padding:{top:0,bottom:0,left:0,right:0},duration:1800,essential:true})}
+  stopGps();
+}
+$("fromhome").onclick=()=>{save.fromHome=!save.fromHome;store();$("fromhome").setAttribute("aria-pressed",save.fromHome)};
+function play(){
+  tone(660,.05);
+  if(!save.fromHome||!navigator.geolocation)return startRun();
+  $("play").querySelector("small").textContent="GPS zoeken…";
+  navigator.geolocation.getCurrentPosition(p=>{
+    const m=toM(p.coords.latitude,p.coords.longitude);
+    startRun(Math.hypot(m.x,m.y)<9000?m:null);reset();
+  },()=>{startRun();reset()},{enableHighAccuracy:true,timeout:6000,maximumAge:60000});
+  const reset=()=>$("play").querySelector("small").textContent="De route van vandaag, voor heel Zeist dezelfde";
+}
+$("play").onclick=play;$("again").onclick=()=>startRun(R&&R.from);$("tohome").onclick=home;
+
+/* ================= Straatmodus (GPS) ================= */
+let watch=null,me=null,follow=true,nearest=null;
+function stopGps(){if(watch!=null){navigator.geolocation.clearWatch(watch);watch=null}}
+function gpsStat(){$("gpsstat").innerHTML=`<b>${claimCount()}/${PLACES.length}</b> geclaimd · ${rank()}`}
+function drawPins(){
+  pins.forEach(p=>p.remove());
+  pins=PLACES.map(p=>{const e=el("pin"+(save.claims[p.id]?" done":""),`<span><i>${p.em}</i></span>`);e.title=p.name;
+    e.onclick=()=>{follow=false;map.flyTo({center:[p.lon,p.lat],zoom:16.5,pitch:62,duration:900});showNear(p)};
+    return new maplibregl.Marker({element:e,anchor:"bottom"}).setLngLat([p.lon,p.lat]).addTo(map)});
+  const L=$("list");L.textContent="";
+  [...PLACES].sort((a,b)=>me?dist(me,a)-dist(me,b):0).forEach(p=>{const b=document.createElement("button");
+    b.textContent=(save.claims[p.id]?"✓ ":"")+p.em+" "+p.name+(me?" · "+fmtD(dist(me,p)):"");if(save.claims[p.id])b.className="done";
+    b.onclick=()=>{follow=false;map.flyTo({center:[p.lon,p.lat],zoom:16.5,pitch:62,duration:900});showNear(p)};L.append(b)});
+}
+function showNear(p){
+  nearest=p;const d=me?dist(me,p):null,done=save.claims[p.id],N=$("near");
+  N.querySelector(".em").textContent=p.em;N.querySelector("b").textContent=p.name;
+  N.querySelector("small").textContent=done?"Geclaimd. Deze drop telt ×2 in Bankmodus.":d==null?p.line:d<=60?"Je bent er. Claim 'm!":"Nog "+fmtD(d)+" · "+p.line;
+  const c=$("claim");c.disabled=done||d==null||d>60;c.firstElementChild.textContent=done?"✓ VAN JOU":"CLAIM DEZE PLEK";
+}
+function street(){
+  mode="gps";$("home").hidden=true;$("gps").hidden=false;follow=true;me=null;
+  setHandlers(true);gpsStat();drawPins();showNear(PLACES[0]);
+  $("near").querySelector("b").textContent="GPS zoeken…";$("near").querySelector("small").textContent="Sta even stil, buiten werkt het best.";
+  map.flyTo({center:[LON0,LAT0],zoom:13.2,pitch:50,bearing:0,duration:1500});
+  if(!navigator.geolocation){$("gpsmsg").textContent="Dit apparaat heeft geen GPS. Je kunt de kaart wel bekijken.";return}
+  let listT=0;
+  watch=navigator.geolocation.watchPosition(pos=>{
+    const first=!me;me=toM(pos.coords.latitude,pos.coords.longitude);
+    const ll=[pos.coords.longitude,pos.coords.latitude];meMk.setLngLat(ll).addTo(map);
+    const far=Math.hypot(me.x,me.y);
+    if(far>12000){$("gpsmsg").textContent=`Je bent ${fmtD(far)} van Zeist. Claimen kan alleen ter plekke, de kaart bekijken kan altijd.`;if(first)showNear(PLACES[0]);return}
+    $("gpsmsg").textContent=pos.coords.accuracy>80?"GPS is nog vaag (±"+Math.round(pos.coords.accuracy)+" m). Loop even in de open lucht.":"Kijk op de weg, niet op je scherm. Claimen kan binnen 60 meter van de plek.";
+    if(follow)map.easeTo({center:ll,zoom:first?16.4:map.getZoom(),pitch:62,bearing:pos.coords.heading!=null&&pos.coords.speed>1?pos.coords.heading:map.getBearing(),duration:first?1600:800});
+    const n=[...PLACES].sort((a,b)=>dist(me,a)-dist(me,b)),open=n.find(p=>!save.claims[p.id])||n[0];
+    if(follow||first)showNear(dist(me,n[0])<=60?n[0]:open);else showNear(nearest);
+    if(performance.now()-listT>8000){listT=performance.now();drawPins()}
+  },err=>{$("gpsmsg").textContent=err.code===1?"Locatie staat uit voor deze site. Zet 'm aan in je browser en probeer opnieuw.":"Geen GPS-signaal. Probeer het buiten."},
+  {enableHighAccuracy:true,maximumAge:2000,timeout:20000});
+}
+$("street").onclick=street;$("gpsback").onclick=home;
+$("recenter").onclick=()=>{follow=true;if(me)map.easeTo({center:toLL(me),zoom:16.4,pitch:62,duration:700})};
+$("claim").onclick=()=>{
+  const p=nearest;if(!p||!me||dist(me,p)>60||save.claims[p.id])return;
+  save.claims[p.id]=Date.now();store();gpsStat();drawPins();showNear(p);
+  flash("#ffd84d",.6);buzz([40,50,40,50,120]);[659,784,988,1319].forEach((f,i)=>setTimeout(()=>tone(f,.2,"square",.07),i*90));
+  toast(p.em,p.name+" is van jou","Deze drop telt nu ×2 in Bankmodus.","×2");
+};
+
+/* ================= Loop ================= */
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000||0);last=now;
+  if(mode==="run")step(dt);
+  else if((mode==="home"||mode==="end")&&map&&!map.isMoving()){orbit=(orbit+dt*5)%360;map.setBearing(orbit)}
+  requestAnimationFrame(frame);
+}
+document.addEventListener("visibilitychange",()=>{last=performance.now()});
+home();boot();
+</script>
+</body>
+</html>
